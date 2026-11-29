@@ -49,7 +49,22 @@ class _BuatPengajuanAksiKegiatanVolunteerScreenState
             width: double.infinity,
             height: 46,
             child: ElevatedButton(
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: () {
+                final quota = int.tryParse(_quotaCtrl.text.trim()) ?? 0;
+                if (!FormValidator.validate(context, [
+                  FormValidator.requiredText(_nameCtrl.text, 'Nama kegiatan', minLength: 8),
+                  FormValidator.requiredText(_locationCtrl.text, 'Lokasi kegiatan', minLength: 6),
+                  quota < 1 ? 'Kuota relawan minimal 1 orang' : null,
+                  FormValidator.requiredText(_waCtrl.text, 'Tautan grup WhatsApp', minLength: 10),
+                  FormValidator.requiredText(_descCtrl.text, 'Deskripsi kegiatan', minLength: 20),
+                ])) {
+                  return;
+                }
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Pengajuan kegiatan relawan berhasil dikirim!')),
+                );
+                Navigator.of(context).pop();
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF356A3D),
                 foregroundColor: Colors.white,

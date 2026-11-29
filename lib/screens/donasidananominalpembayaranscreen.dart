@@ -65,6 +65,14 @@ class _DonasiDanaNominalPembayaranScreenState
         valueLabel: _formatRp(_selectedNominal),
         buttonText: 'Kirim Donasi',
         onPressed: () async {
+          if (!FormValidator.validate(context, [
+            _selectedNominal < 10000
+                ? 'Nominal donasi minimal Rp 10.000'
+                : null,
+            !_hasProof ? 'Unggah bukti transfer terlebih dahulu' : null,
+          ])) {
+            return;
+          }
           String? proofPath;
           if (_proofBytes != null) {
             proofPath = await SupabaseService.uploadFileBytes(

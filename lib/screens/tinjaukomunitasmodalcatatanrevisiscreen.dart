@@ -109,7 +109,14 @@ class _TinjauKomunitasModalCatatanRevisiScreenState
                   width: double.infinity,
                   height: 44,
                   child: ElevatedButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () {
+                      if (!FormValidator.validate(context, [
+                        FormValidator.requiredText(_noteCtrl.text, 'Catatan perbaikan', minLength: 10),
+                      ])) {
+                        return;
+                      }
+                      Navigator.of(context).pop();
+                    },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: DesignTokens.error,
                       foregroundColor: Colors.white,

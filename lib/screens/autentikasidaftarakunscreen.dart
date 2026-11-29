@@ -28,19 +28,16 @@ class _AutentikasiDaftarAkunScreenState
   bool _isSubmitting = false;
 
   Future<void> _submitRegister() async {
-    if (_nameController.text.trim().isEmpty ||
-        _emailController.text.trim().isEmpty ||
-        _passwordController.text.length < 8) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Lengkapi nama, email, dan kata sandi (min. 8 karakter)')),
-      );
-      return;
-    }
-    if (_passwordController.text != _confirmController.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Konfirmasi kata sandi tidak cocok')),
-      );
+    if (!FormValidator.validate(context, [
+      FormValidator.requiredText(_nameController.text, 'Nama lengkap', minLength: 3),
+      FormValidator.email(_emailController.text),
+      FormValidator.whatsapp(_whatsappController.text),
+      FormValidator.requiredText(_passwordController.text, 'Kata sandi', minLength: 8),
+      _passwordController.text != _confirmController.text
+          ? 'Konfirmasi kata sandi tidak cocok'
+          : null,
+      !_agreed ? 'Anda harus menyetujui Syarat & Ketentuan RuangAksi' : null,
+    ])) {
       return;
     }
     setState(() => _isSubmitting = true);

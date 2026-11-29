@@ -98,7 +98,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
               onTap: () {
                 Navigator.of(ctx).pop();
                 Navigator.of(context).pushNamedAndRemoveUntil(
-                  '/autentikasi-login',
+                  '/autentikasi-masuk-akun',
                   (route) => false,
                 );
               },

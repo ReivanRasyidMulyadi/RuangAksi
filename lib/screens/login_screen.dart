@@ -22,6 +22,12 @@ class _LoginScreenState extends State<LoginScreen> {
   String? _errorMessage;
 
   Future<void> _login() async {
+    if (!FormValidator.validate(context, [
+      FormValidator.email(_emailController.text),
+      FormValidator.requiredText(_passwordController.text, 'Kata sandi', minLength: 6),
+    ])) {
+      return;
+    }
     setState(() {
       _isLoading = true;
       _errorMessage = null;

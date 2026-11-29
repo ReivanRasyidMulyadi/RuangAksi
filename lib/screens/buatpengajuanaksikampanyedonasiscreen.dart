@@ -45,7 +45,19 @@ class _BuatPengajuanAksiKampanyeDonasiScreenState
             width: double.infinity,
             height: 46,
             child: ElevatedButton(
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: () {
+                if (!FormValidator.validate(context, [
+                  FormValidator.requiredText(_titleCtrl.text, 'Judul kampanye', minLength: 8),
+                  FormValidator.amountMin(_targetCtrl.text, 100000, 'Target dana'),
+                  FormValidator.requiredText(_descCtrl.text, 'Deskripsi kampanye', minLength: 20),
+                ])) {
+                  return;
+                }
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Pengajuan kampanye berhasil dikirim untuk kurasi!')),
+                );
+                Navigator.of(context).pop();
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF356A3D),
                 foregroundColor: Colors.white,

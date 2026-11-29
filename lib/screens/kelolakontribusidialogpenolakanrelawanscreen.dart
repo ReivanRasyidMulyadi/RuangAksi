@@ -122,7 +122,15 @@ class _KelolaKontribusiDialogPenolakanRelawanScreenState
                   width: double.infinity,
                   height: 44,
                   child: ElevatedButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () {
+                      if (_reasonIdx == 3 &&
+                          !FormValidator.validate(context, [
+                            FormValidator.requiredText(_noteCtrl.text, 'Catatan penolakan', minLength: 10),
+                          ])) {
+                        return;
+                      }
+                      Navigator.of(context).pop();
+                    },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: DesignTokens.error,
                       foregroundColor: Colors.white,

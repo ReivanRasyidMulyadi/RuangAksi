@@ -38,7 +38,14 @@ class _ValidasiBuktiTransferScreenState
             children: [
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () {
+                    if (!FormValidator.validate(context, [
+                      FormValidator.requiredText(_noteCtrl.text, 'Alasan penolakan', minLength: 5),
+                    ])) {
+                      return;
+                    }
+                    Navigator.of(context).pop();
+                  },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: DesignTokens.error,
                     side: const BorderSide(color: Color(0xFFFECACA)),

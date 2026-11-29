@@ -51,8 +51,19 @@ class _DaftarkanKomunitasLangkah1ProfilScreenState
             width: double.infinity,
             height: 46,
             child: ElevatedButton(
-              onPressed: () => Navigator.of(context)
-                  .pushNamed('/daftarkan-komunitas-langkah2-rekening'),
+              onPressed: () {
+                if (!FormValidator.validate(context, [
+                  FormValidator.requiredText(_nameCtrl.text, 'Nama komunitas', minLength: 3),
+                  _selectedCats.isEmpty ? 'Pilih minimal 1 kategori komunitas' : null,
+                  FormValidator.requiredText(_descCtrl.text, 'Deskripsi komunitas', minLength: 15),
+                  FormValidator.whatsapp(_waCtrl.text, label: 'WhatsApp admin'),
+                  FormValidator.requiredText(_addressCtrl.text, 'Alamat sekretariat', minLength: 10),
+                ])) {
+                  return;
+                }
+                Navigator.of(context)
+                    .pushNamed('/daftarkan-komunitas-langkah2-rekening');
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF356A3D),
                 foregroundColor: Colors.white,

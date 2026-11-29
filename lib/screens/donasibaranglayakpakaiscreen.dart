@@ -105,6 +105,16 @@ class _DonasiBarangLayakPakaiScreenState
         valueLabel: '$_totalKinds Jenis Barang • ${_berasQty + _minyakQty + _totalCustomQty} Item',
         buttonText: 'Kirim Donasi Barang',
         onPressed: () async {
+          if (!FormValidator.validate(context, [
+            (_berasQty + _minyakQty + _totalCustomQty) <= 0
+                ? 'Pilih minimal 1 item barang donasi'
+                : null,
+            _photos.isEmpty
+                ? 'Unggah minimal 1 foto kondisi barang terlebih dahulu'
+                : null,
+          ])) {
+            return;
+          }
           final customSummary = _customItems
               .map((e) => '${e['name']} ${e['qty']} Unit')
               .join(', ');

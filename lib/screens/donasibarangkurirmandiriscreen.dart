@@ -36,7 +36,16 @@ class _DonasiBarangKurirMandiriScreenState
         topLabel: 'Total Item',
         valueLabel: '2 Jenis • 10 Item',
         buttonText: 'Kirim Donasi Barang',
-        onPressed: () => Navigator.of(context).pushNamed('/konfirmasi-donasi-barang'),
+        onPressed: () {
+          if (!FormValidator.validate(context, [
+            FormValidator.requiredText(_selectedCourier, 'Nama kurir'),
+            FormValidator.requiredText(_resiCtrl.text, 'Nomor resi', minLength: 6),
+            !_confirmed ? 'Centang konfirmasi pengiriman kurir terlebih dahulu' : null,
+          ])) {
+            return;
+          }
+          Navigator.of(context).pushNamed('/konfirmasi-donasi-barang');
+        },
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

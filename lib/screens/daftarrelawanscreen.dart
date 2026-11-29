@@ -43,19 +43,26 @@ class _DaftarRelawanScreenState extends State<DaftarRelawanScreen> {
             width: double.infinity,
             height: 48,
             child: ElevatedButton(
-              onPressed: (_commitTime && _commitGear)
-                  ? () async {
-                      await SupabaseService.registerVolunteer(
-                        division: _selectedDivision,
-                        whatsapp: _waCtrl.text,
-                        motivation: _motivationCtrl.text,
-                      );
-                      if (context.mounted) {
-                        Navigator.of(context)
-                            .pushNamed('/konfirmasi-pendaftaran-relawan');
-                      }
-                    }
-                  : null,
+              onPressed: () async {
+                if (!FormValidator.validate(context, [
+                  FormValidator.whatsapp(_waCtrl.text),
+                  FormValidator.requiredText(_motivationCtrl.text, 'Motivasi & Pengalaman', minLength: 20),
+                  !(_commitTime && _commitGear)
+                      ? 'Centang semua pernyataan komitmen relawan terlebih dahulu'
+                      : null,
+                ])) {
+                  return;
+                }
+                await SupabaseService.registerVolunteer(
+                  division: _selectedDivision,
+                  whatsapp: _waCtrl.text,
+                  motivation: _motivationCtrl.text,
+                );
+                if (context.mounted) {
+                  Navigator.of(context)
+                      .pushNamed('/konfirmasi-pendaftaran-relawan');
+                }
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF356A3D),
                 foregroundColor: Colors.white,

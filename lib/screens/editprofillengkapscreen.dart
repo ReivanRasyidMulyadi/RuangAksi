@@ -64,6 +64,17 @@ class _EditProfilLengkapScreenState extends State<EditProfilLengkapScreen> {
                 height: 46,
                 child: ElevatedButton.icon(
                   onPressed: () async {
+                    if (!FormValidator.validate(context, [
+                      FormValidator.requiredText(_nameCtrl.text, 'Nama lengkap', minLength: 3),
+                      FormValidator.whatsapp(_waCtrl.text),
+                      FormValidator.requiredText(_addressCtrl.text, 'Alamat lengkap', minLength: 8),
+                      FormValidator.requiredText(_bioCtrl.text, 'Bio singkat', minLength: 10),
+                      _selectedCategories.isEmpty
+                          ? 'Pilih minimal 1 kategori aksi sosial'
+                          : null,
+                    ])) {
+                      return;
+                    }
                     await SupabaseService.updateProfile(
                       fullName: _nameCtrl.text.trim(),
                       whatsapp: '+62 ${_waCtrl.text.trim()}',

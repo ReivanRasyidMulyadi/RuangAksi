@@ -120,4 +120,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Aksi Donasi Mendesak'), findsOneWidget);
   });
+
+  testWidgets('Form validation blocks invalid submission',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.pump(const Duration(seconds: 2));
+    final nav = tester.state<NavigatorState>(find.byType(Navigator));
+    nav.pushReplacementNamed('/autentikasi-masuk-akun');
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'bukan-email');
+    await tester.tap(find.byType(ElevatedButton).first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Format email tidak valid'), findsOneWidget);
+    expect(find.text('Aksi Donasi Mendesak'), findsNothing);
+  });
 }

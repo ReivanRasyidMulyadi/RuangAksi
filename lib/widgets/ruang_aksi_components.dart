@@ -440,3 +440,72 @@ class CommunityStepperHeader extends StatelessWidget {
     );
   }
 }
+
+class FormValidator {
+  static String? requiredText(String value, String label, {int minLength = 1}) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return '$label wajib diisi';
+    if (trimmed.length < minLength) {
+      return '$label minimal $minLength karakter';
+    }
+    return null;
+  }
+
+  static String? email(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return 'Email wajib diisi';
+    final ok = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(trimmed);
+    return ok ? null : 'Format email tidak valid (contoh: nama@email.com)';
+  }
+
+  static String? whatsapp(String value, {String label = 'Nomor WhatsApp'}) {
+    final digits = value.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) return '$label wajib diisi';
+    if (digits.length < 9 || digits.length > 15) {
+      return '$label harus 9–15 digit angka';
+    }
+    return null;
+  }
+
+  static String? digitsOnlyMin(String value, int minLen, String label) {
+    final digits = value.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) return '$label wajib diisi';
+    if (digits.length < minLen) {
+      return '$label minimal $minLen digit angka';
+    }
+    return null;
+  }
+
+  static String? amountMin(String value, int minAmount, String label) {
+    final digits = value.replaceAll(RegExp(r'\D'), '');
+    final numVal = int.tryParse(digits) ?? 0;
+    if (numVal < minAmount) {
+      return '$label minimal Rp $minAmount';
+    }
+    return null;
+  }
+
+  static bool validate(BuildContext context, List<String?> checks) {
+    for (final err in checks) {
+      if (err != null) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(Icons.error_outline, color: Colors.white, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(err)),
+                ],
+              ),
+              backgroundColor: const Color(0xFFB91C1C),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        return false;
+      }
+    }
+    return true;
+  }
+}

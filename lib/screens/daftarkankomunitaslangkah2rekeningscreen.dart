@@ -57,8 +57,18 @@ class _DaftarkanKomunitasLangkah2RekeningScreenState
                 child: SizedBox(
                   height: 46,
                   child: ElevatedButton(
-                    onPressed: () => Navigator.of(context).pushNamed(
-                        '/daftarkan-komunitas-langkah3-verifikasi-identitas'),
+                    onPressed: () {
+                      if (!FormValidator.validate(context, [
+                        FormValidator.requiredText(_bank, 'Nama bank'),
+                        FormValidator.digitsOnlyMin(_rekCtrl.text, 8, 'Nomor rekening'),
+                        FormValidator.requiredText(_ownerCtrl.text, 'Nama pemilik rekening', minLength: 3),
+                        FormValidator.requiredText(_branchCtrl.text, 'Kantor cabang', minLength: 3),
+                      ])) {
+                        return;
+                      }
+                      Navigator.of(context).pushNamed(
+                          '/daftarkan-komunitas-langkah3-verifikasi-identitas');
+                    },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF356A3D),
                       foregroundColor: Colors.white,

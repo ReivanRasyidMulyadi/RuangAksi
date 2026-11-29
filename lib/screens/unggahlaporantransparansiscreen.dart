@@ -57,6 +57,16 @@ class _UnggahLaporanTransparansiScreenState
             height: 46,
             child: ElevatedButton.icon(
               onPressed: () async {
+                if (!FormValidator.validate(context, [
+                  FormValidator.requiredText(_titleCtrl.text, 'Judul laporan', minLength: 8),
+                  FormValidator.requiredText(_descCtrl.text, 'Ringkasan penyaluran', minLength: 20),
+                  FormValidator.requiredText(_dateCtrl.text, 'Tanggal penyaluran', minLength: 4),
+                  _pickedPhotos.isEmpty
+                      ? 'Unggah minimal 1 foto dokumentasi penyaluran terlebih dahulu'
+                      : null,
+                ])) {
+                  return;
+                }
                 await SupabaseService.submitTransparencyReport(
                   title: _titleCtrl.text,
                   summary: _descCtrl.text,

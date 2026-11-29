@@ -40,7 +40,17 @@ class _DonasiBarangComunityPickUpScreenState
         topLabel: 'Total Item',
         valueLabel: '2 Jenis • 10 Item',
         buttonText: 'Ajukan Penjemputan',
-        onPressed: () => Navigator.of(context).pushNamed('/konfirmasi-donasi-barang'),
+        onPressed: () {
+          if (!FormValidator.validate(context, [
+            FormValidator.requiredText(_addressCtrl.text, 'Alamat penjemputan', minLength: 10),
+            FormValidator.requiredText(_dateCtrl.text, 'Tanggal penjemputan', minLength: 4),
+            FormValidator.requiredText(_timeCtrl.text, 'Jam penjemputan', minLength: 4),
+            FormValidator.requiredText(_picCtrl.text, 'Nama & kontak PIC', minLength: 5),
+          ])) {
+            return;
+          }
+          Navigator.of(context).pushNamed('/konfirmasi-donasi-barang');
+        },
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

@@ -47,8 +47,16 @@ class _DaftarkanKomunitasLangkah3VerifikasiIdentitasScreenState
                 child: SizedBox(
                   height: 46,
                   child: ElevatedButton(
-                    onPressed: () => Navigator.of(context).pushNamed(
-                        '/daftarkan-komunitas-langkah4-tinjau-dan-pengajuan'),
+                    onPressed: () {
+                      if (!FormValidator.validate(context, [
+                        _ktpPhoto == null ? 'Unggah foto KTP penanggung jawab terlebih dahulu' : null,
+                        _selfiePhoto == null ? 'Unggah foto selfie bersama KTP terlebih dahulu' : null,
+                      ])) {
+                        return;
+                      }
+                      Navigator.of(context).pushNamed(
+                          '/daftarkan-komunitas-langkah4-tinjau-dan-pengajuan');
+                    },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF356A3D),
                       foregroundColor: Colors.white,
