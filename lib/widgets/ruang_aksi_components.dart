@@ -1,0 +1,398 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import '../design_tokens.dart';
+
+TextStyle raFont(double size, FontWeight weight, Color color,
+    {double? height, double? letterSpacing}) {
+  return GoogleFonts.plusJakartaSans(
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    height: height,
+    letterSpacing: letterSpacing,
+  );
+}
+
+class SectionCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final Color color;
+  final Color? borderColor;
+
+  const SectionCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.color = Colors.white,
+    this.borderColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderColor ?? const Color(0xFFEAECEF)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x08000000),
+            blurRadius: 6,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+}
+
+class RuangAksiAppBar extends StatelessWidget implements PreferredSizeWidget {
+  final String title;
+  final List<Widget>? actions;
+
+  const RuangAksiAppBar({super.key, required this.title, this.actions});
+
+  @override
+  Size get preferredSize => const Size.fromHeight(56);
+
+  @override
+  Widget build(BuildContext context) {
+    return AppBar(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.white,
+      elevation: 0,
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back, color: DesignTokens.textPrimary, size: 20),
+        onPressed: () => Navigator.of(context).maybePop(),
+      ),
+      title: Text(
+        title,
+        style: raFont(15, FontWeight.w700, DesignTokens.textPrimary),
+      ),
+      actions: actions ??
+          [
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Container(
+                width: 30,
+                height: 30,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF356A3D),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.verified_user_outlined,
+                    color: Colors.white, size: 16),
+              ),
+            ),
+          ],
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(1),
+        child: Container(height: 1, color: const Color(0xFFECEFF3)),
+      ),
+    );
+  }
+}
+
+class CampaignMiniCard extends StatelessWidget {
+  final String badgeText;
+  final String title;
+  final String organizer;
+
+  const CampaignMiniCard({
+    super.key,
+    this.badgeText = 'Logistik Sembako',
+    this.title = 'Bantu Paket Sembako & Logistik Warga',
+    this.organizer = 'Yayasan Lentera Asa',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SectionCard(
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              gradient: const LinearGradient(
+                colors: [Color(0xFF4C7C59), Color(0xFF2B5237)],
+              ),
+            ),
+            child: const Icon(Icons.volunteer_activism, color: Colors.white, size: 26),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF4E5),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    badgeText,
+                    style: raFont(10, FontWeight.w600, const Color(0xFFB45309)),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: raFont(13, FontWeight.w700, DesignTokens.textPrimary),
+                ),
+                const SizedBox(height: 3),
+                Row(
+                  children: [
+                    Text(
+                      organizer,
+                      style: raFont(11, FontWeight.w500, DesignTokens.textSecondary),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.verified, size: 13, color: Color(0xFF0284C7)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class LogisticsSummaryCard extends StatelessWidget {
+  final String title;
+
+  const LogisticsSummaryCard({super.key, this.title = 'Daftar Barang Diserahkan'});
+
+  @override
+  Widget build(BuildContext context) {
+    return SectionCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(title, style: raFont(13, FontWeight.w700, DesignTokens.textPrimary)),
+              Text('2 Jenis Item', style: raFont(11, FontWeight.w600, const Color(0xFF356A3D))),
+            ],
+          ),
+          const SizedBox(height: 10),
+          _itemRow('Beras Premium / Karung 5kg', '4 Karung'),
+          const SizedBox(height: 8),
+          _itemRow('Minyak Goreng Kemasan 1L', '6 Botol'),
+        ],
+      ),
+    );
+  }
+
+  Widget _itemRow(String name, String qty) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        color: DesignTokens.background,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.inventory_2_outlined, size: 16, color: Color(0xFF356A3D)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(name, style: raFont(12, FontWeight.w600, DesignTokens.textPrimary)),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Text(qty, style: raFont(11, FontWeight.w700, DesignTokens.textPrimary)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class StickyBottomBar extends StatelessWidget {
+  final String topLabel;
+  final String valueLabel;
+  final String buttonText;
+  final VoidCallback onPressed;
+
+  const StickyBottomBar({
+    super.key,
+    required this.topLabel,
+    required this.valueLabel,
+    required this.buttonText,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Color(0xFFECEFF3))),
+        boxShadow: [
+          BoxShadow(color: Color(0x0D000000), blurRadius: 10, offset: Offset(0, -2)),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(topLabel, style: raFont(11, FontWeight.w500, DesignTokens.textSecondary)),
+                  const SizedBox(height: 2),
+                  Text(valueLabel, style: raFont(14, FontWeight.w700, DesignTokens.textPrimary)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            ElevatedButton(
+              onPressed: onPressed,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF356A3D),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(buttonText, style: raFont(13, FontWeight.w600, Colors.white)),
+                  const SizedBox(width: 6),
+                  const Icon(Icons.arrow_forward, size: 16, color: Colors.white),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class RuangAksiBottomNav extends StatelessWidget {
+  final int currentIndex;
+
+  const RuangAksiBottomNav({super.key, required this.currentIndex});
+
+  @override
+  Widget build(BuildContext context) {
+    return BottomNavigationBar(
+      currentIndex: currentIndex,
+      backgroundColor: Colors.white,
+      selectedItemColor: const Color(0xFF356A3D),
+      unselectedItemColor: DesignTokens.textSecondary,
+      selectedLabelStyle: raFont(11, FontWeight.w600, const Color(0xFF356A3D)),
+      unselectedLabelStyle: raFont(11, FontWeight.w500, DesignTokens.textSecondary),
+      type: BottomNavigationBarType.fixed,
+      onTap: (idx) {
+        if (idx == 0 && currentIndex != 0) {
+          Navigator.of(context).pushReplacementNamed('/beranda');
+        } else if (idx == 1 && currentIndex != 1) {
+          Navigator.of(context).pushReplacementNamed('/aksi-saya-tab-donasi');
+        } else if (idx == 2 && currentIndex != 2) {
+          Navigator.of(context).pushReplacementNamed('/profil');
+        }
+      },
+      items: const [
+        BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: 'Beranda'),
+        BottomNavigationBarItem(icon: Icon(Icons.volunteer_activism_outlined), label: 'Aksi Saya'),
+        BottomNavigationBarItem(icon: Icon(Icons.person_outline_rounded), label: 'Profil'),
+      ],
+    );
+  }
+}
+
+class CommunityStepperHeader extends StatelessWidget {
+  final int activeStep; // 1..4
+
+  const CommunityStepperHeader({super.key, required this.activeStep});
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = const ['Profil', 'Rekening', 'Identitas', 'Tinjau'];
+    return Container(
+      color: Colors.white,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: List.generate(4, (i) {
+          final step = i + 1;
+          final done = step < activeStep;
+          final current = step == activeStep;
+          return Expanded(
+            child: Row(
+              children: [
+                Column(
+                  children: [
+                    Container(
+                      width: 26,
+                      height: 26,
+                      decoration: BoxDecoration(
+                        color: (done || current)
+                            ? const Color(0xFF356A3D)
+                            : const Color(0xFFEFF1F4),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: done
+                            ? const Icon(Icons.check, size: 15, color: Colors.white)
+                            : Text(
+                                '$step',
+                                style: raFont(
+                                  11.5,
+                                  FontWeight.w700,
+                                  current ? Colors.white : DesignTokens.textSecondary,
+                                ),
+                              ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      labels[i],
+                      style: raFont(
+                        10,
+                        current ? FontWeight.w700 : FontWeight.w500,
+                        (done || current)
+                            ? const Color(0xFF356A3D)
+                            : DesignTokens.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+                if (i < 3)
+                  Expanded(
+                    child: Container(
+                      height: 2,
+                      margin: const EdgeInsets.only(bottom: 16, left: 4, right: 4),
+                      color: done ? const Color(0xFF356A3D) : const Color(0xFFE2E8F0),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        }),
+      ),
+    );
+  }
+}

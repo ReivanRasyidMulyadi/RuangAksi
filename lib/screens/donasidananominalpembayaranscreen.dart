@@ -1,0 +1,341 @@
+/// <code-connect file="Figma" node-id="2601-1974" />
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../design_tokens.dart';
+import '../widgets/ruang_aksi_components.dart';
+
+class DonasiDanaNominalPembayaranScreen extends StatefulWidget {
+  const DonasiDanaNominalPembayaranScreen({super.key});
+
+  @override
+  State<DonasiDanaNominalPembayaranScreen> createState() =>
+      _DonasiDanaNominalPembayaranScreenState();
+}
+
+class _DonasiDanaNominalPembayaranScreenState
+    extends State<DonasiDanaNominalPembayaranScreen> {
+  int _selectedNominal = 50000;
+  final _customNominalCtrl = TextEditingController();
+  bool _hambaAllah = true;
+  bool _hasProof = true;
+
+  final _nominals = const [10000, 25000, 50000, 100000];
+
+  @override
+  void dispose() {
+    _customNominalCtrl.dispose();
+    super.dispose();
+  }
+
+  String _formatRp(int value) {
+    final s = value.toString();
+    final buf = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
+      buf.write(s[i]);
+    }
+    return 'Rp $buf';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: DesignTokens.background,
+      appBar: const RuangAksiAppBar(title: 'Donasi Dana Nominal & Pembayaran'),
+      bottomNavigationBar: StickyBottomBar(
+        topLabel: 'Total Donasi',
+        valueLabel: _formatRp(_selectedNominal),
+        buttonText: 'Kirim Donasi',
+        onPressed: () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Donasi dana berhasil dikirim!')),
+          );
+          Navigator.of(context).pushReplacementNamed('/beranda');
+        },
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            const CampaignMiniCard(badgeText: 'Dukungan Dana'),
+            const SizedBox(height: 14),
+            _buildNominalCard(),
+            const SizedBox(height: 14),
+            _buildBankTransferCard(),
+            const SizedBox(height: 14),
+            _buildProofCard(),
+            const SizedBox(height: 14),
+            _buildAnonymousToggle(),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.verified_user_outlined,
+                    size: 13, color: Color(0xFF356A3D)),
+                const SizedBox(width: 5),
+                Text('100% donasi disalurkan ke kampanye tanpa potongan tersembunyi',
+                    style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNominalCard() {
+    return SectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Pilih Nominal Donasi',
+                  style: raFont(14, FontWeight.w700, DesignTokens.textPrimary)),
+              Text('Paling Cepat',
+                  style: raFont(11, FontWeight.w600, const Color(0xFF356A3D))),
+            ],
+          ),
+          const SizedBox(height: 12),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            childAspectRatio: 3.1,
+            children: _nominals.map((n) {
+              final selected = _selectedNominal == n;
+              return GestureDetector(
+                onTap: () => setState(() {
+                  _selectedNominal = n;
+                  _customNominalCtrl.clear();
+                }),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: selected ? const Color(0xFF356A3D) : DesignTokens.background,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: selected ? const Color(0xFF356A3D) : const Color(0xFFE2E8F0),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        _formatRp(n),
+                        style: raFont(13, FontWeight.w700,
+                            selected ? Colors.white : DesignTokens.textPrimary),
+                      ),
+                      if (selected)
+                        const Icon(Icons.check_circle, size: 16, color: Colors.white),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _customNominalCtrl,
+            keyboardType: TextInputType.number,
+            onChanged: (v) {
+              final parsed = int.tryParse(v.replaceAll(RegExp(r'[^0-9]'), ''));
+              if (parsed != null && parsed >= 10000) {
+                setState(() => _selectedNominal = parsed);
+              }
+            },
+            decoration: InputDecoration(
+              prefixText: 'Rp  ',
+              hintText: 'Ketik nominal lain...',
+              hintStyle: raFont(13, FontWeight.w400, DesignTokens.textSecondary),
+              filled: true,
+              fillColor: DesignTokens.background,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text('Minimal donasi Rp 10.000',
+              style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBankTransferCard() {
+    return SectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Transfer ke Rekening Resmi',
+                  style: raFont(14, FontWeight.w700, DesignTokens.textPrimary)),
+              Text('Verifikasi Instan',
+                  style: raFont(10.5, FontWeight.w600, const Color(0xFF356A3D))),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: DesignTokens.background,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Bank Central Asia (BCA)',
+                    style: raFont(13, FontWeight.w700, const Color(0xFF00529C))),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('8735 0921 4401',
+                        style: raFont(17, FontWeight.w700, DesignTokens.textPrimary,
+                            letterSpacing: 0.5)),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        Clipboard.setData(const ClipboardData(text: '873509214401'));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Nomor rekening disalin')),
+                        );
+                      },
+                      icon: const Icon(Icons.copy, size: 14),
+                      label: Text('Salin', style: raFont(11, FontWeight.w600, const Color(0xFF356A3D))),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF356A3D),
+                        side: const BorderSide(color: Color(0xFF356A3D)),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text('a.n. Yayasan Lentera Asa',
+                    style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF8E6),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.info_outline, size: 16, color: Color(0xFFB45309)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Harap sertakan kode unik atau simpan bukti transfer untuk verifikasi cepat oleh tim pengawas komunitas.',
+                    style: raFont(11, FontWeight.w500, const Color(0xFF92400E)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProofCard() {
+    return SectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Bukti Pembayaran',
+                  style: raFont(14, FontWeight.w700, DesignTokens.textPrimary)),
+              Text('Terunggah',
+                  style: raFont(11, FontWeight.w600, const Color(0xFF356A3D))),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (_hasProof)
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFECFDF3),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFB7E4C7)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF356A3D),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(Icons.receipt_long, color: Colors.white, size: 20),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('struk_transfer_bca_18k.jpg',
+                            style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
+                        Text('1.2 MB • Siap diupload',
+                            style: raFont(10.5, FontWeight.w500, const Color(0xFF356A3D))),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => setState(() => _hasProof = false),
+                    icon: const Icon(Icons.delete_outline, color: DesignTokens.error, size: 20),
+                  ),
+                ],
+              ),
+            )
+          else
+            OutlinedButton.icon(
+              onPressed: () => setState(() => _hasProof = true),
+              icon: const Icon(Icons.upload_file),
+              label: const Text('Unggah Bukti Transfer'),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAnonymousToggle() {
+    return SectionCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Donasi sebagai Hamba Allah',
+                    style: raFont(13, FontWeight.w700, DesignTokens.textPrimary)),
+                Text('Nama Anda tidak akan ditampilkan di daftar donatur.',
+                    style: raFont(11, FontWeight.w400, DesignTokens.textSecondary)),
+              ],
+            ),
+          ),
+          Switch(
+            value: _hambaAllah,
+            activeColor: const Color(0xFF356A3D),
+            onChanged: (v) => setState(() => _hambaAllah = v),
+          ),
+        ],
+      ),
+    );
+  }
+}

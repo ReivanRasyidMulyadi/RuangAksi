@@ -1,0 +1,270 @@
+/// <code-connect file="Figma" node-id="2601-5386" />
+import 'package:flutter/material.dart';
+import '../design_tokens.dart';
+import '../widgets/ruang_aksi_components.dart';
+
+class BuatPengajuanAksiKampanyeDonasiScreen extends StatefulWidget {
+  const BuatPengajuanAksiKampanyeDonasiScreen({super.key});
+
+  @override
+  State<BuatPengajuanAksiKampanyeDonasiScreen> createState() =>
+      _BuatPengajuanAksiKampanyeDonasiScreenState();
+}
+
+class _BuatPengajuanAksiKampanyeDonasiScreenState
+    extends State<BuatPengajuanAksiKampanyeDonasiScreen> {
+  final _titleCtrl = TextEditingController(
+      text: 'Pengadaan 500 Paket Sembako & Buku Pesisir Muara');
+  final _targetCtrl = TextEditingController(text: 'Rp 25.000.000');
+  final _descCtrl = TextEditingController(
+      text: 'Komunitas Hijau Lestari mengajak kawan-kawan membantu warga pesisir Muara Baru dalam pemenuhan kebutuhan pangan pokok dan fasilitas literasi anak-anak nelayan.');
+  int _donationType = 2; // 0: Dana, 1: Barang, 2: Keduanya
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _targetCtrl.dispose();
+    _descCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: DesignTokens.background,
+      appBar: const RuangAksiAppBar(title: 'Buat Pengajuan'),
+      bottomNavigationBar: Container(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: Color(0xFFECEFF3))),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: ElevatedButton(
+              onPressed: () => Navigator.of(context).pop(),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF356A3D),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+              ),
+              child: Text('Ajukan Kampanye Sekarang ✈',
+                  style: raFont(13.5, FontWeight.w700, Colors.white)),
+            ),
+          ),
+        ),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            _buildTypeSwitcher(context),
+            const SizedBox(height: 14),
+            SectionCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Informasi Dasar',
+                      style: raFont(13.5, FontWeight.w700, DesignTokens.textPrimary)),
+                  const SizedBox(height: 10),
+                  _field('Judul Kampanye Donasi *', _titleCtrl),
+                  const SizedBox(height: 10),
+                  Text('Kategori SDG Terkait *',
+                      style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      _chip('SDG 1: Tanpa Kemiskinan', true),
+                      _chip('SDG 12: Konsumsi Bertanggung Jawab', false),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            SectionCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Detail Donasi',
+                      style: raFont(13.5, FontWeight.w700, DesignTokens.textPrimary)),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      _typeBtn(0, 'Dana'),
+                      const SizedBox(width: 6),
+                      _typeBtn(1, 'Barang'),
+                      const SizedBox(width: 6),
+                      _typeBtn(2, 'Keduanya'),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _field('Target Penggalangan Dana *', _targetCtrl),
+                  const SizedBox(height: 12),
+                  Text('Daftar Kebutuhan Barang Logistik',
+                      style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
+                  const SizedBox(height: 6),
+                  _logItem('Paket Sembako Bahan Pokok', '300 Paket Terdata'),
+                  const SizedBox(height: 6),
+                  _logItem('Buku Pelajaran & Bacaan SD/SMP', '500 Eksemplar Terdata'),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            SectionCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Cerita & Deskripsi Kampanye',
+                          style: raFont(13.5, FontWeight.w700, DesignTokens.textPrimary)),
+                      OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).pushNamed(
+                            '/buat-pengajuan-aksi-modal-asistensi-gemini-ai'),
+                        icon: const Icon(Icons.auto_awesome,
+                            size: 14, color: Color(0xFFB45309)),
+                        label: Text('Bantu Tulis dengan AI',
+                            style: raFont(10.5, FontWeight.w700, const Color(0xFFB45309))),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  _field('Deskripsi Lengkap *', _descCtrl, maxLines: 4),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTypeSwitcher(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEFF1F4),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(
+              height: 40,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(9),
+              ),
+              alignment: Alignment.center,
+              child: Text('Kampanye Donasi',
+                  style: raFont(12, FontWeight.w700, const Color(0xFF356A3D))),
+            ),
+          ),
+          Expanded(
+            child: GestureDetector(
+              onTap: () => Navigator.of(context).pushReplacementNamed(
+                  '/buat-pengajuan-aksi-kegiatan-volunteer'),
+              child: Container(
+                height: 40,
+                alignment: Alignment.center,
+                child: Text('Kegiatan Volunteer',
+                    style: raFont(12, FontWeight.w600, DesignTokens.textSecondary)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _typeBtn(int idx, String label) {
+    final active = _donationType == idx;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _donationType = idx),
+        child: Container(
+          height: 38,
+          decoration: BoxDecoration(
+            color: active ? const Color(0xFFECFDF3) : DesignTokens.background,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+                color: active ? const Color(0xFF356A3D) : const Color(0xFFE2E8F0)),
+          ),
+          alignment: Alignment.center,
+          child: Text(label,
+              style: raFont(12, FontWeight.w700,
+                  active ? const Color(0xFF356A3D) : DesignTokens.textSecondary)),
+        ),
+      ),
+    );
+  }
+
+  Widget _logItem(String title, String sub) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: DesignTokens.background,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.inventory_2_outlined, size: 17, color: Color(0xFF356A3D)),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
+              Text(sub, style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(String label, bool active) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: active ? const Color(0xFF356A3D) : DesignTokens.background,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(label,
+          style: raFont(11, FontWeight.w600,
+              active ? Colors.white : DesignTokens.textPrimary)),
+    );
+  }
+
+  Widget _field(String label, TextEditingController ctrl, {int maxLines = 1}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: raFont(11.5, FontWeight.w700, DesignTokens.textPrimary)),
+        const SizedBox(height: 5),
+        TextField(
+          controller: ctrl,
+          maxLines: maxLines,
+          style: raFont(12, FontWeight.w500, DesignTokens.textPrimary),
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: DesignTokens.background,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide.none,
+            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          ),
+        ),
+      ],
+    );
+  }
+}
