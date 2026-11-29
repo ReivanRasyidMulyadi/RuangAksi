@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/demo_session.dart';
 import 'ruang_aksi_components.dart';
 
 class ModerasiHeader extends StatelessWidget {
@@ -49,11 +50,11 @@ class ModerasiHeader extends StatelessWidget {
         const SizedBox(height: 10),
         Row(
           children: [
-            _statCard('5', 'Komunitas\npending'),
+            _statCard('${DemoSession.moderationCommunities.length}', 'Komunitas\npending'),
             const SizedBox(width: 8),
-            _statCard('8', 'Aksi pending\n3 donasi, 5 relawan'),
+            _statCard('${DemoSession.moderationActions.length}', 'Aksi pending\nmenunggu kurasi'),
             const SizedBox(width: 8),
-            _statCard('14', 'Bukti transfer\npersatuan'),
+            _statCard('${DemoSession.moderationDonations.length}', 'Bukti transfer\nmenunggu validasi'),
           ],
         ),
         const SizedBox(height: 12),
@@ -65,9 +66,12 @@ class ModerasiHeader extends StatelessWidget {
           ),
           child: Row(
             children: [
-              _tab(context, 0, 'Komunitas (5)', '/dashboard-moderasi-tab-komunitas'),
-              _tab(context, 1, 'Aksi (8)', '/dashboard-moderasi-tab-aksi'),
-              _tab(context, 2, 'Donasi Dana (14)', '/dashboard-moderasi-tab-donasi-dana'),
+              _tab(context, 0, 'Komunitas (${DemoSession.moderationCommunities.length})',
+                  '/dashboard-moderasi-tab-komunitas'),
+              _tab(context, 1, 'Aksi (${DemoSession.moderationActions.length})',
+                  '/dashboard-moderasi-tab-aksi'),
+              _tab(context, 2, 'Donasi Dana (${DemoSession.moderationDonations.length})',
+                  '/dashboard-moderasi-tab-donasi-dana'),
             ],
           ),
         ),
