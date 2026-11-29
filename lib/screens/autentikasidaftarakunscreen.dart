@@ -1,22 +1,31 @@
 /// <code-connect file="Figma" node-id="2601-393" />
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../design_tokens.dart';
 import '../services/supabase_service.dart';
 import '../widgets/ruang_aksi_components.dart';
+import 'login_screen.dart';
 
-class AutentikasiDaftarAkunScreen extends StatefulWidget {
+class AutentikasiDaftarAkunScreen extends StatelessWidget {
   const AutentikasiDaftarAkunScreen({super.key});
 
   @override
-  State<AutentikasiDaftarAkunScreen> createState() =>
-      _AutentikasiDaftarAkunScreenState();
+  Widget build(BuildContext context) {
+    return const LoginScreen(initialRegister: true);
+  }
 }
 
-class _AutentikasiDaftarAkunScreenState
-    extends State<AutentikasiDaftarAkunScreen> {
+class RegisterFormCard extends StatefulWidget {
+  final VoidCallback onSwitchToLogin;
+
+  const RegisterFormCard({super.key, required this.onSwitchToLogin});
+
+  @override
+  State<RegisterFormCard> createState() => _RegisterFormCardState();
+}
+
+class _RegisterFormCardState extends State<RegisterFormCard> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _whatsappController = TextEditingController();
@@ -56,7 +65,7 @@ class _AutentikasiDaftarAkunScreenState
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Akun berhasil dibuat! Silakan masuk.')),
     );
-    Navigator.of(context).pushReplacementNamed('/autentikasi-masuk-akun');
+    widget.onSwitchToLogin();
   }
 
   @override
@@ -81,118 +90,12 @@ class _AutentikasiDaftarAkunScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: DesignTokens.background,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 32),
-          child: Column(
-            children: [
-              _buildBrandHeader(),
-              const SizedBox(height: 20),
-              _buildSegmentedControl(),
-              const SizedBox(height: 16),
-              _buildFormCard(),
-              const SizedBox(height: 20),
-              _buildLoginPrompt(),
-              const SizedBox(height: 14),
-              _buildTrustFooter(),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBrandHeader() {
     return Column(
       children: [
-        Container(
-          width: 56,
-          height: 56,
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: const [
-              BoxShadow(color: Color(0x0D000000), blurRadius: 1, offset: Offset(0, 1)),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.asset('assets/images/logo_ruangaksi.png', fit: BoxFit.cover),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text('RuangAksi',
-            style: _font(17, FontWeight.w700, DesignTokens.textPrimary,
-                letterSpacing: -0.425)),
-        const SizedBox(height: 4),
-        Text('Aksi sosial yang transparan & terpercaya',
-            style: _font(12, FontWeight.w400, DesignTokens.textSecondary)),
+        _buildFormCard(),
+        const SizedBox(height: 20),
+        _buildLoginPrompt(),
       ],
-    );
-  }
-
-  Widget _buildSegmentedControl() {
-    return Container(
-      height: 52,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: DesignTokens.inputBg,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: GestureDetector(
-              onTap: () => pushTabReplacement(context, '/autentikasi-masuk-akun'),
-              child: SizedBox(
-                height: 44,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    SvgPicture.asset('assets/icons/login_tab.svg',
-                        width: 13.5,
-                        height: 13.5,
-                        colorFilter: const ColorFilter.mode(
-                            DesignTokens.textSecondary, BlendMode.srcIn)),
-                    const SizedBox(width: 6),
-                    Text('Masuk',
-                        style:
-                            _font(13, FontWeight.w600, DesignTokens.textSecondary)),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: Container(
-              height: 44,
-              decoration: BoxDecoration(
-                color: const Color(0xFF356A3D),
-                borderRadius: BorderRadius.circular(8),
-                boxShadow: const [
-                  BoxShadow(
-                      color: Color(0x0D000000), blurRadius: 1, offset: Offset(0, 1)),
-                ],
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SvgPicture.asset('assets/icons/register_tab.svg',
-                      width: 16.5,
-                      height: 12,
-                      colorFilter:
-                          const ColorFilter.mode(Colors.white, BlendMode.srcIn)),
-                  const SizedBox(width: 6),
-                  Text('Daftar', style: _font(13, FontWeight.w600, Colors.white)),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -400,33 +303,10 @@ class _AutentikasiDaftarAkunScreenState
           TextSpan(
             text: 'Masuk',
             style: _font(13, FontWeight.w700, const Color(0xFF356A3D)),
-            recognizer: TapGestureRecognizer()
-              ..onTap = () => Navigator.of(context)
-                  .pushReplacementNamed('/autentikasi-masuk-akun'),
+            recognizer: TapGestureRecognizer()..onTap = widget.onSwitchToLogin,
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildTrustFooter() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        const Icon(Icons.verified_rounded, size: 14, color: DesignTokens.primary),
-        const SizedBox(width: 5),
-        Text('Tervalidasi ISO',
-            style: _font(11, FontWeight.w500, DesignTokens.textSecondary)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Text('•',
-              style: _font(11, FontWeight.w500, DesignTokens.textSecondary)),
-        ),
-        const Icon(Icons.shield_outlined, size: 14, color: DesignTokens.textLink),
-        const SizedBox(width: 5),
-        Text('Enkripsi 256-bit',
-            style: _font(11, FontWeight.w500, DesignTokens.textSecondary)),
-      ],
     );
   }
 }

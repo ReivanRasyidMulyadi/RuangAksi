@@ -6,9 +6,12 @@ import '../design_tokens.dart';
 import '../services/demo_session.dart';
 import '../services/supabase_service.dart';
 import '../widgets/ruang_aksi_components.dart';
+import 'autentikasidaftarakunscreen.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({Key? key}) : super(key: key);
+  final bool initialRegister;
+
+  const LoginScreen({Key? key, this.initialRegister = false}) : super(key: key);
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -17,6 +20,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController(text: 'demo@ruangaksi.id');
   final _passwordController = TextEditingController(text: 'demo1234');
+  late bool _isRegister = widget.initialRegister;
   bool _obscurePassword = true;
   bool _isLoading = false;
   String? _errorMessage;
@@ -81,7 +85,24 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 24),
               _buildSegmentedControl(),
               const SizedBox(height: 16),
-              _buildAuthCard(),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, anim) => FadeTransition(
+                  opacity: anim,
+                  child: child,
+                ),
+                child: _isRegister
+                    ? RegisterFormCard(
+                        key: const ValueKey('register_card'),
+                        onSwitchToLogin: () => setState(() => _isRegister = false),
+                      )
+                    : KeyedSubtree(
+                        key: const ValueKey('login_card'),
+                        child: _buildAuthCard(),
+                      ),
+              ),
               const SizedBox(height: 24),
               _buildTrustFooter(),
             ],
@@ -149,45 +170,93 @@ class _LoginScreenState extends State<LoginScreen> {
         color: DesignTokens.inputBg,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(
+      child: Stack(
         children: [
-          Expanded(
-            child: Container(
-              height: 44,
-              decoration: BoxDecoration(
-                color: DesignTokens.primary,
-                borderRadius: BorderRadius.circular(8),
-                boxShadow: const [
-                  BoxShadow(color: Color(0x0D000000), blurRadius: 1, offset: Offset(0, 1)),
-                ],
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SvgPicture.asset('assets/icons/login_tab.svg', width: 13.5, height: 13.5,
-                      colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn)),
-                  const SizedBox(width: 6),
-                  Text('Masuk', style: _font(13, FontWeight.w600, Colors.white)),
-                ],
-              ),
-            ),
-          ),
-          Expanded(
-            child: GestureDetector(
-              onTap: () => pushTabReplacement(context, '/autentikasi-daftar-akun'),
-              child: SizedBox(
+          AnimatedAlign(
+            alignment: _isRegister ? Alignment.centerRight : Alignment.centerLeft,
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            child: FractionallySizedBox(
+              widthFactor: 0.5,
+              child: Container(
                 height: 44,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    SvgPicture.asset('assets/icons/register_tab.svg', width: 16.5, height: 12,
-                        colorFilter: const ColorFilter.mode(DesignTokens.textSecondary, BlendMode.srcIn)),
-                    const SizedBox(width: 6),
-                    Text('Daftar', style: _font(13, FontWeight.w600, DesignTokens.textSecondary)),
+                decoration: BoxDecoration(
+                  color: DesignTokens.primary,
+                  borderRadius: BorderRadius.circular(8),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x0D000000), blurRadius: 1, offset: Offset(0, 1)),
                   ],
                 ),
               ),
             ),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => _isRegister = false),
+                  child: SizedBox(
+                    height: 44,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SvgPicture.asset(
+                          'assets/icons/login_tab.svg',
+                          width: 13.5,
+                          height: 13.5,
+                          colorFilter: ColorFilter.mode(
+                            _isRegister ? DesignTokens.textSecondary : Colors.white,
+                            BlendMode.srcIn,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Masuk',
+                          style: _font(
+                            13,
+                            FontWeight.w600,
+                            _isRegister ? DesignTokens.textSecondary : Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => _isRegister = true),
+                  child: SizedBox(
+                    height: 44,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SvgPicture.asset(
+                          'assets/icons/register_tab.svg',
+                          width: 16.5,
+                          height: 12,
+                          colorFilter: ColorFilter.mode(
+                            _isRegister ? Colors.white : DesignTokens.textSecondary,
+                            BlendMode.srcIn,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Daftar',
+                          style: _font(
+                            13,
+                            FontWeight.w600,
+                            _isRegister ? Colors.white : DesignTokens.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
