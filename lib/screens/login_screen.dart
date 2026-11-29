@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../design_tokens.dart';
 import '../services/demo_session.dart';
 import '../services/supabase_service.dart';
+import '../widgets/ruang_aksi_components.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({Key? key}) : super(key: key);
@@ -167,8 +168,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           Expanded(
             child: GestureDetector(
-              onTap: () => Navigator.of(context)
-                  .pushReplacementNamed('/autentikasi-daftar-akun'),
+              onTap: () => pushTabReplacement(context, '/autentikasi-daftar-akun'),
               child: SizedBox(
                 height: 44,
                 child: Row(

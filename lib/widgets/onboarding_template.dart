@@ -41,7 +41,16 @@ class OnboardingTemplate extends StatelessWidget {
               const SizedBox(height: 16),
               Expanded(
                 flex: 5,
-                child: illustration,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0.94, end: 1.0),
+                  duration: const Duration(milliseconds: 350),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, val, child) => Transform.scale(
+                    scale: val,
+                    child: Opacity(opacity: val, child: child),
+                  ),
+                  child: illustration,
+                ),
               ),
               const SizedBox(height: 24),
               Text(

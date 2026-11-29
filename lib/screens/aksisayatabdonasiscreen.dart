@@ -97,8 +97,7 @@ class _AksiSayaTabDonasiScreenState extends State<AksiSayaTabDonasiScreen> {
           ),
           Expanded(
             child: GestureDetector(
-              onTap: () => Navigator.of(context)
-                  .pushReplacementNamed('/aksi-saya-tab-volunteer'),
+              onTap: () => pushTabReplacement(context, '/aksi-saya-tab-volunteer'),
               child: SizedBox(
                 height: 40,
                 child: Row(

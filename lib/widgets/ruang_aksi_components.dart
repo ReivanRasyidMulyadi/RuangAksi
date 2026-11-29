@@ -18,6 +18,34 @@ Future<PickedPhoto?> pickPhotoFromGallery() async {
   return PickedPhoto(name: file.name, bytes: bytes);
 }
 
+void pushTabReplacement(BuildContext context, String routeName) {
+  final builder = _tabRouteRegistry[routeName];
+  if (builder == null) {
+    Navigator.of(context).pushReplacementNamed(routeName);
+    return;
+  }
+  Navigator.of(context).pushReplacement(
+    PageRouteBuilder(
+      settings: RouteSettings(name: routeName),
+      transitionDuration: const Duration(milliseconds: 160),
+      reverseTransitionDuration: const Duration(milliseconds: 160),
+      pageBuilder: (_, __, ___) => builder(context),
+      transitionsBuilder: (_, animation, __, child) {
+        return FadeTransition(
+          opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+          child: child,
+        );
+      },
+    ),
+  );
+}
+
+final Map<String, WidgetBuilder> _tabRouteRegistry = {};
+
+void registerTabRoutes(Map<String, WidgetBuilder> routes) {
+  _tabRouteRegistry.addAll(routes);
+}
+
 TextStyle raFont(double size, FontWeight weight, Color color,
     {double? height, double? letterSpacing}) {
   return GoogleFonts.plusJakartaSans(
@@ -324,11 +352,11 @@ class RuangAksiBottomNav extends StatelessWidget {
       type: BottomNavigationBarType.fixed,
       onTap: (idx) {
         if (idx == 0 && currentIndex != 0) {
-          Navigator.of(context).pushReplacementNamed('/beranda');
+          pushTabReplacement(context, '/beranda');
         } else if (idx == 1 && currentIndex != 1) {
-          Navigator.of(context).pushReplacementNamed('/aksi-saya-tab-donasi');
+          pushTabReplacement(context, '/aksi-saya-tab-donasi');
         } else if (idx == 2 && currentIndex != 2) {
-          Navigator.of(context).pushReplacementNamed('/profil');
+          pushTabReplacement(context, '/profil');
         }
       },
       items: const [

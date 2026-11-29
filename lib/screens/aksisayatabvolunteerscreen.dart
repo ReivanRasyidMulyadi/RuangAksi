@@ -81,8 +81,7 @@ class _AksiSayaTabVolunteerScreenState
         children: [
           Expanded(
             child: GestureDetector(
-              onTap: () => Navigator.of(context)
-                  .pushReplacementNamed('/aksi-saya-tab-donasi'),
+              onTap: () => pushTabReplacement(context, '/aksi-saya-tab-donasi'),
               child: SizedBox(
                 height: 40,
                 child: Row(

@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../design_tokens.dart';
 import '../services/supabase_service.dart';
+import '../widgets/ruang_aksi_components.dart';
 
 class AutentikasiDaftarAkunScreen extends StatefulWidget {
   const AutentikasiDaftarAkunScreen({super.key});
@@ -148,8 +149,7 @@ class _AutentikasiDaftarAkunScreenState
         children: [
           Expanded(
             child: GestureDetector(
-              onTap: () => Navigator.of(context)
-                  .pushReplacementNamed('/autentikasi-masuk-akun'),
+              onTap: () => pushTabReplacement(context, '/autentikasi-masuk-akun'),
               child: SizedBox(
                 height: 44,
                 child: Row(

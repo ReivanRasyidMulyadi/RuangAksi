@@ -97,7 +97,7 @@ class ModerasiHeader extends StatelessWidget {
     return Expanded(
       child: GestureDetector(
         onTap: () {
-          if (!active) Navigator.of(context).pushReplacementNamed(route);
+          if (!active) pushTabReplacement(context, route);
         },
         child: Container(
           height: 36,
