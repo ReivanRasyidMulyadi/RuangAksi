@@ -1,6 +1,7 @@
 /// <code-connect file="Figma" node-id="2601-1513" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/supabase_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DonasiBarangLayakPakaiScreen extends StatefulWidget {
@@ -41,7 +42,16 @@ class _DonasiBarangLayakPakaiScreenState
         topLabel: 'Total Item',
         valueLabel: '2 Jenis Barang • ${_berasQty + _minyakQty} Item',
         buttonText: 'Kirim Donasi Barang',
-        onPressed: () => Navigator.of(context).pushNamed('/konfirmasi-donasi-barang'),
+        onPressed: () async {
+          await SupabaseService.submitDonation(
+            donationType: 'goods',
+            deliveryMethod: 'Drop-off Langsung',
+            itemsSummary: 'Beras $_berasQty Karung, Minyak $_minyakQty Botol',
+          );
+          if (context.mounted) {
+            Navigator.of(context).pushNamed('/konfirmasi-donasi-barang');
+          }
+        },
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

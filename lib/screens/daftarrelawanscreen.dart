@@ -1,6 +1,7 @@
 /// <code-connect file="Figma" node-id="2601-2537" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/supabase_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DaftarRelawanScreen extends StatefulWidget {
@@ -43,8 +44,17 @@ class _DaftarRelawanScreenState extends State<DaftarRelawanScreen> {
             height: 48,
             child: ElevatedButton(
               onPressed: (_commitTime && _commitGear)
-                  ? () => Navigator.of(context)
-                      .pushNamed('/konfirmasi-pendaftaran-relawan')
+                  ? () async {
+                      await SupabaseService.registerVolunteer(
+                        division: _selectedDivision,
+                        whatsapp: _waCtrl.text,
+                        motivation: _motivationCtrl.text,
+                      );
+                      if (context.mounted) {
+                        Navigator.of(context)
+                            .pushNamed('/konfirmasi-pendaftaran-relawan');
+                      }
+                    }
                   : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF356A3D),

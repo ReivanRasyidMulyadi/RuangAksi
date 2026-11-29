@@ -1,6 +1,7 @@
 /// <code-connect file="Figma" node-id="2601-5832" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/supabase_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class KelolaKontribusiTabDonasiBarangScreen extends StatefulWidget {
@@ -174,7 +175,14 @@ class _KelolaKontribusiTabDonasiBarangScreenState
             children: [
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () {},
+                  onPressed: () async {
+                    await SupabaseService.updateStatus('donations', 'demo-1', 'rejected');
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Donasi barang ditolak')),
+                      );
+                    }
+                  },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: DesignTokens.error,
                     side: const BorderSide(color: Color(0xFFFECACA)),
@@ -185,7 +193,14 @@ class _KelolaKontribusiTabDonasiBarangScreenState
               const SizedBox(width: 8),
               Expanded(
                 child: ElevatedButton(
-                  onPressed: () {},
+                  onPressed: () async {
+                    await SupabaseService.updateStatus('donations', 'demo-1', 'verified');
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Donasi barang dikonfirmasi diterima!')),
+                      );
+                    }
+                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF356A3D),
                     foregroundColor: Colors.white,

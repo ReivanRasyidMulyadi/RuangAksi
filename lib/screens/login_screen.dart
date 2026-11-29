@@ -372,7 +372,18 @@ class _LoginScreenState extends State<LoginScreen> {
     return Align(
       alignment: Alignment.centerRight,
       child: TextButton(
-        onPressed: () {},
+        onPressed: () async {
+          final email = _emailController.text.trim();
+          final ok = await SupabaseService.resetPassword(email);
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(ok
+                  ? 'Tautan reset kata sandi dikirim ke $email'
+                  : 'Masukkan email terdaftar terlebih dahulu'),
+            ),
+          );
+        },
         style: TextButton.styleFrom(padding: const EdgeInsets.all(4)),
         child: Text('Lupa kata sandi?', style: _font(13, FontWeight.w600, DesignTokens.textLink)),
       ),

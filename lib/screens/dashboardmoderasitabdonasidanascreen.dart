@@ -1,6 +1,7 @@
 /// <code-connect file="Figma" node-id="2601-7211" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/supabase_service.dart';
 import '../widgets/moderasi_shared.dart';
 import '../widgets/ruang_aksi_components.dart';
 
@@ -91,7 +92,14 @@ class DashboardModerasiTabDonasiDanaScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () {},
+                  onPressed: () async {
+                    await SupabaseService.updateStatus('donations', trxId, 'rejected');
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Bukti transfer ditandai tidak valid')),
+                      );
+                    }
+                  },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: DesignTokens.error,
                     side: const BorderSide(color: Color(0xFFFECACA)),

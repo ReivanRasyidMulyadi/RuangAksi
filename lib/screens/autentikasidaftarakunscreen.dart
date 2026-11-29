@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../design_tokens.dart';
+import '../services/supabase_service.dart';
 
 class AutentikasiDaftarAkunScreen extends StatefulWidget {
   const AutentikasiDaftarAkunScreen({super.key});
@@ -23,6 +24,42 @@ class _AutentikasiDaftarAkunScreenState
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
   bool _agreed = true;
+  bool _isSubmitting = false;
+
+  Future<void> _submitRegister() async {
+    if (_nameController.text.trim().isEmpty ||
+        _emailController.text.trim().isEmpty ||
+        _passwordController.text.length < 8) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Lengkapi nama, email, dan kata sandi (min. 8 karakter)')),
+      );
+      return;
+    }
+    if (_passwordController.text != _confirmController.text) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Konfirmasi kata sandi tidak cocok')),
+      );
+      return;
+    }
+    setState(() => _isSubmitting = true);
+    final err = await SupabaseService.signUp(
+      fullName: _nameController.text,
+      email: _emailController.text,
+      whatsapp: _whatsappController.text,
+      password: _passwordController.text,
+    );
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+    if (err != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Akun berhasil dibuat! Silakan masuk.')),
+    );
+    Navigator.of(context).pushReplacementNamed('/autentikasi-masuk-akun');
+  }
 
   @override
   void dispose() {
@@ -271,10 +308,7 @@ class _AutentikasiDaftarAkunScreenState
             width: double.infinity,
             height: 48,
             child: ElevatedButton(
-              onPressed: _agreed
-                  ? () => Navigator.of(context)
-                      .pushReplacementNamed('/autentikasi-masuk-akun')
-                  : null,
+              onPressed: (_agreed && !_isSubmitting) ? _submitRegister : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF356A3D),
                 foregroundColor: Colors.white,

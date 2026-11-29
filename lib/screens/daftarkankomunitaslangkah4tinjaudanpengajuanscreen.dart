@@ -1,6 +1,7 @@
 /// <code-connect file="Figma" node-id="2601-4104" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/supabase_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DaftarkanKomunitasLangkah4TinjauDanPengajuanScreen extends StatefulWidget {
@@ -46,8 +47,22 @@ class _DaftarkanKomunitasLangkah4TinjauDanPengajuanScreenState
                   height: 46,
                   child: ElevatedButton(
                     onPressed: _agreed
-                        ? () => Navigator.of(context).pushReplacementNamed(
-                            '/profil-komunitas-terverifikasi')
+                        ? () async {
+                            await SupabaseService.submitCommunity(
+                              name: 'Komunitas Hijau Lestari',
+                              category: 'Lingkungan & SDG 13',
+                              description: 'Inisiatif pemuda lokal untuk konservasi mangrove.',
+                              whatsappAdmin: '+62 812-9876-5432',
+                              address: 'Penjaringan, Jakarta Utara',
+                              bankName: 'Bank Central Asia (BCA)',
+                              bankAccount: '527-0918-123',
+                              bankOwner: 'BUDI SANTOSO',
+                            );
+                            if (context.mounted) {
+                              Navigator.of(context).pushReplacementNamed(
+                                  '/profil-komunitas-terverifikasi');
+                            }
+                          }
                         : null,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF356A3D),

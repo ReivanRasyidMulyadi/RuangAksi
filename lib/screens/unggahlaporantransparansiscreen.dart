@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../design_tokens.dart';
+import '../services/supabase_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class UnggahLaporanTransparansiScreen extends StatefulWidget {
@@ -55,8 +56,17 @@ class _UnggahLaporanTransparansiScreenState
             width: double.infinity,
             height: 46,
             child: ElevatedButton.icon(
-              onPressed: () => Navigator.of(context)
-                  .pushReplacementNamed('/laporan-transparansi-terbit'),
+              onPressed: () async {
+                await SupabaseService.submitTransparencyReport(
+                  title: _titleCtrl.text,
+                  summary: _descCtrl.text,
+                  reportDate: _dateCtrl.text,
+                );
+                if (context.mounted) {
+                  Navigator.of(context)
+                      .pushReplacementNamed('/laporan-transparansi-terbit');
+                }
+              },
               icon: const Icon(Icons.publish_rounded, size: 18),
               label: Text('Terbitkan Laporan',
                   style: raFont(13.5, FontWeight.w700, Colors.white)),
