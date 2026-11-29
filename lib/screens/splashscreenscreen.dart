@@ -67,13 +67,17 @@ class _SplashScreenScreenState extends State<SplashScreenScreen>
                   ),
                 ),
               ),
-              SafeArea(
-                child: FadeTransition(
-                  opacity: _fadeAnim,
-                  child: ScaleTransition(
-                    scale: _scaleAnim,
-                    child: Column(
-                      children: [
+              Positioned.fill(
+                child: SafeArea(
+                  child: FadeTransition(
+                    opacity: _fadeAnim,
+                    child: ScaleTransition(
+                      scale: _scaleAnim,
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
                         const Spacer(),
                         Container(
                           width: 88,
@@ -164,6 +168,8 @@ class _SplashScreenScreenState extends State<SplashScreenScreen>
                     ),
                   ),
                 ),
+              ),
+              ),
               ),
             ],
           ),
