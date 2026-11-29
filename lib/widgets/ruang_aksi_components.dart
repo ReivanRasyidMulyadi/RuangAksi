@@ -509,3 +509,95 @@ class FormValidator {
     return true;
   }
 }
+
+void showNotificationsSheet(BuildContext context) {
+  showModalBottomSheet<void>(
+    context: context,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (ctx) => Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Notifikasi Terbaru',
+              style: raFont(15, FontWeight.w700, DesignTokens.textPrimary)),
+          const SizedBox(height: 12),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const CircleAvatar(
+              backgroundColor: Color(0xFFECFDF3),
+              child: Icon(Icons.verified_outlined, color: Color(0xFF356A3D), size: 18),
+            ),
+            title: Text('Donasi Terverifikasi',
+                style: raFont(13, FontWeight.w600, DesignTokens.textPrimary)),
+            subtitle: Text('E-Kwitansi resmi sudah tersedia di tab Aksi Saya.',
+                style: raFont(11.5, FontWeight.w400, DesignTokens.textSecondary)),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const CircleAvatar(
+              backgroundColor: Color(0xFFFEF3C7),
+              child: Icon(Icons.event_available_outlined, color: Color(0xFFD97706), size: 18),
+            ),
+            title: Text('Pengingat Aksi Relawan',
+                style: raFont(13, FontWeight.w600, DesignTokens.textPrimary)),
+            subtitle: Text('Aksi Tanam 1.000 Mangrove dimulai pukul 07:30 WIB.',
+                style: raFont(11.5, FontWeight.w400, DesignTokens.textSecondary)),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF356A3D),
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Tutup'),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class AksiSayaHeaderActions extends StatelessWidget {
+  const AksiSayaHeaderActions({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          onPressed: () => pushTabReplacement(context, '/beranda'),
+          icon: const Icon(Icons.search, size: 20, color: DesignTokens.textPrimary),
+          tooltip: 'Cari Aksi',
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+        ),
+        const SizedBox(width: 4),
+        IconButton(
+          onPressed: () => showNotificationsSheet(context),
+          icon: const Icon(Icons.notifications_none, size: 20, color: DesignTokens.textPrimary),
+          tooltip: 'Notifikasi',
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+        ),
+        const SizedBox(width: 6),
+        GestureDetector(
+          onTap: () => pushTabReplacement(context, '/profil'),
+          child: const CircleAvatar(
+            radius: 15,
+            backgroundColor: Color(0xFF356A3D),
+            child: Icon(Icons.person, size: 16, color: Colors.white),
+          ),
+        ),
+      ],
+    );
+  }
+}

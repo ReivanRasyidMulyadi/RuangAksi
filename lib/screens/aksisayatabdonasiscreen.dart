@@ -118,15 +118,7 @@ class _AksiSayaTabDonasiScreenState extends State<AksiSayaTabDonasiScreen> {
           ],
         ),
         const Spacer(),
-        const Icon(Icons.search, size: 20, color: DesignTokens.textPrimary),
-        const SizedBox(width: 12),
-        const Icon(Icons.notifications_none, size: 20, color: DesignTokens.textPrimary),
-        const SizedBox(width: 12),
-        const CircleAvatar(
-          radius: 15,
-          backgroundColor: Color(0xFF356A3D),
-          child: Icon(Icons.person, size: 16, color: Colors.white),
-        ),
+        const AksiSayaHeaderActions(),
       ],
     );
   }

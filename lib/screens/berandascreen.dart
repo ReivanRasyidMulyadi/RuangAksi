@@ -136,16 +136,19 @@ class _BerandaScreenState extends State<BerandaScreen> {
             ],
           ),
         ),
-        Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-            border: Border.all(color: const Color(0xFFEAECEF)),
+        GestureDetector(
+          onTap: () => showNotificationsSheet(context),
+          child: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xFFEAECEF)),
+            ),
+            child: const Icon(Icons.notifications_none_rounded,
+                size: 20, color: DesignTokens.textPrimary),
           ),
-          child: const Icon(Icons.notifications_none_rounded,
-              size: 20, color: DesignTokens.textPrimary),
         ),
       ],
     );
