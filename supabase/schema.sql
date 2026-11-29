@@ -86,38 +86,52 @@ alter table public.volunteer_registrations enable row level security;
 alter table public.transparency_reports enable row level security;
 
 -- RLS Policies: Profiles
+drop policy if exists "Users can view own profile" on public.profiles;
 create policy "Users can view own profile" on public.profiles
   for select using (auth.uid() = id);
+drop policy if exists "Users can insert own profile" on public.profiles;
 create policy "Users can insert own profile" on public.profiles
   for insert with check (auth.uid() = id);
+drop policy if exists "Users can update own profile" on public.profiles;
 create policy "Users can update own profile" on public.profiles
   for update using (auth.uid() = id);
 
 -- RLS Policies: Communities
+drop policy if exists "Public can view verified communities" on public.communities;
 create policy "Public can view verified communities" on public.communities
   for select using (status = 'verified' or auth.uid() = owner_id);
+drop policy if exists "Authenticated users can register community" on public.communities;
 create policy "Authenticated users can register community" on public.communities
   for insert with check (auth.uid() = owner_id);
+drop policy if exists "Owner can update own community" on public.communities;
 create policy "Owner can update own community" on public.communities
   for update using (auth.uid() = owner_id);
 
 -- RLS Policies: Campaigns & Reports
+drop policy if exists "Public can view active campaigns" on public.campaigns;
 create policy "Public can view active campaigns" on public.campaigns
   for select using (status = 'active' or auth.role() = 'authenticated');
+drop policy if exists "Authenticated can create campaigns" on public.campaigns;
 create policy "Authenticated can create campaigns" on public.campaigns
   for insert with check (auth.role() = 'authenticated');
+drop policy if exists "Public can view transparency reports" on public.transparency_reports;
 create policy "Public can view transparency reports" on public.transparency_reports
   for select using (true);
+drop policy if exists "Authenticated can publish reports" on public.transparency_reports;
 create policy "Authenticated can publish reports" on public.transparency_reports
   for insert with check (auth.role() = 'authenticated');
 
 -- RLS Policies: Donations & Volunteer Registrations
+drop policy if exists "Users can view own donations" on public.donations;
 create policy "Users can view own donations" on public.donations
   for select using (auth.uid() = donor_id);
+drop policy if exists "Users can submit donations" on public.donations;
 create policy "Users can submit donations" on public.donations
   for insert with check (auth.uid() = donor_id);
+drop policy if exists "Users can view own registrations" on public.volunteer_registrations;
 create policy "Users can view own registrations" on public.volunteer_registrations
   for select using (auth.uid() = user_id);
+drop policy if exists "Users can register as volunteer" on public.volunteer_registrations;
 create policy "Users can register as volunteer" on public.volunteer_registrations
   for insert with check (auth.uid() = user_id);
 
@@ -130,8 +144,10 @@ values
   ('transparency-reports', 'transparency-reports', true)
 on conflict (id) do nothing;
 
+drop policy if exists "Authenticated users can upload proofs" on storage.objects;
 create policy "Authenticated users can upload proofs" on storage.objects
   for insert with check (auth.role() = 'authenticated');
+drop policy if exists "Public can read public buckets" on storage.objects;
 create policy "Public can read public buckets" on storage.objects
   for select using (bucket_id in ('campaign-banners', 'transparency-reports'));
 
