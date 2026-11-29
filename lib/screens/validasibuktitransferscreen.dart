@@ -1,6 +1,8 @@
 /// <code-connect file="Figma" node-id="2601-7763" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/demo_session.dart';
+import '../services/supabase_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class ValidasiBuktiTransferScreen extends StatefulWidget {
@@ -38,13 +40,18 @@ class _ValidasiBuktiTransferScreenState
             children: [
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () {
+                  onPressed: () async {
                     if (!FormValidator.validate(context, [
                       FormValidator.requiredText(_noteCtrl.text, 'Alasan penolakan', minLength: 5),
                     ])) {
                       return;
                     }
-                    Navigator.of(context).pop();
+                    await SupabaseService.updateStatus(
+                      'donations',
+                      DemoSession.activeModerationId ?? 'TRX-20250124-8891',
+                      'rejected',
+                    );
+                    if (context.mounted) Navigator.of(context).pop();
                   },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: DesignTokens.error,
@@ -57,8 +64,17 @@ class _ValidasiBuktiTransferScreenState
               const SizedBox(width: 10),
               Expanded(
                 child: ElevatedButton(
-                  onPressed: () => Navigator.of(context)
-                      .pushReplacementNamed('/dashboard-moderasi-tab-donasi-dana'),
+                  onPressed: () async {
+                    await SupabaseService.updateStatus(
+                      'donations',
+                      DemoSession.activeModerationId ?? 'TRX-20250124-8891',
+                      'verified',
+                    );
+                    if (context.mounted) {
+                      Navigator.of(context).pushReplacementNamed(
+                          '/dashboard-moderasi-tab-donasi-dana');
+                    }
+                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF356A3D),
                     foregroundColor: Colors.white,

@@ -1,33 +1,78 @@
 /// <code-connect file="Figma" node-id="2601-7211" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/demo_session.dart';
 import '../services/supabase_service.dart';
 import '../widgets/moderasi_shared.dart';
 import '../widgets/ruang_aksi_components.dart';
 
-class DashboardModerasiTabDonasiDanaScreen extends StatelessWidget {
+class DashboardModerasiTabDonasiDanaScreen extends StatefulWidget {
   const DashboardModerasiTabDonasiDanaScreen({super.key});
+
+  @override
+  State<DashboardModerasiTabDonasiDanaScreen> createState() =>
+      _DashboardModerasiTabDonasiDanaScreenState();
+}
+
+class _DashboardModerasiTabDonasiDanaScreenState
+    extends State<DashboardModerasiTabDonasiDanaScreen> {
+  List<Map<String, dynamic>> _items = List.from(DemoSession.moderationDonations);
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final rows = await SupabaseService.fetchModerationQueue('donations');
+    if (mounted) setState(() => _items = rows);
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: DesignTokens.background,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              const ModerasiHeader(activeTab: 2, title: 'Antrean Verifikasi Donasi'),
-              const SizedBox(height: 14),
-              _transferCard(
-                context,
-                donor: 'Rian Ardiansyah (Publik)',
-                trxId: 'TRX-20250124-8891',
-                program: 'Aksi Tanam 1.000 Mangrove & Konservasi',
-                method: 'BCA Manual • Rek. 8820-192-11',
-                amount: 'Rp 250.000',
-              ),
-            ],
+        child: RefreshIndicator(
+          onRefresh: _load,
+          color: const Color(0xFF356A3D),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                const ModerasiHeader(activeTab: 2, title: 'Antrean Verifikasi Donasi'),
+                const SizedBox(height: 14),
+                if (_items.isEmpty)
+                  SectionCard(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        child: Text(
+                          'Semua bukti donasi sudah diverifikasi ✓',
+                          style: raFont(13, FontWeight.w600, DesignTokens.textSecondary),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  ..._items.map((item) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _transferCard(
+                          context,
+                          donor: (item['donor'] ?? 'Donatur RuangAksi').toString(),
+                          trxId: (item['id'] ?? '').toString(),
+                          program: (item['program'] ?? 'Kampanye Donasi').toString(),
+                          method: (item['method'] ?? item['delivery_method'] ?? 'Transfer Manual')
+                              .toString(),
+                          amount: (item['amount'] is int)
+                              ? 'Rp ${item['amount']}'
+                              : (item['amount'] ?? 'Rp 0').toString(),
+                        ),
+                      )),
+              ],
+            ),
           ),
         ),
       ),
@@ -94,6 +139,7 @@ class DashboardModerasiTabDonasiDanaScreen extends StatelessWidget {
                 child: OutlinedButton(
                   onPressed: () async {
                     await SupabaseService.updateStatus('donations', trxId, 'rejected');
+                    await _load();
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('Bukti transfer ditandai tidak valid')),
@@ -110,8 +156,11 @@ class DashboardModerasiTabDonasiDanaScreen extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: ElevatedButton(
-                  onPressed: () =>
-                      Navigator.of(context).pushNamed('/validasi-bukti-transfer'),
+                  onPressed: () async {
+                    DemoSession.activeModerationId = trxId;
+                    await Navigator.of(context).pushNamed('/validasi-bukti-transfer');
+                    _load();
+                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF356A3D),
                     foregroundColor: Colors.white,

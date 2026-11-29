@@ -1,6 +1,8 @@
 /// <code-connect file="Figma" node-id="2601-8234" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/demo_session.dart';
+import '../services/supabase_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class TinjauKomunitasVerifikasiKycScreen extends StatelessWidget {
@@ -36,8 +38,17 @@ class TinjauKomunitasVerifikasiKycScreen extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: ElevatedButton(
-                  onPressed: () => Navigator.of(context)
-                      .pushReplacementNamed('/dashboard-moderasi-tab-komunitas'),
+                  onPressed: () async {
+                    await SupabaseService.updateStatus(
+                      'communities',
+                      DemoSession.activeModerationId ?? 'KOM-2025-001',
+                      'verified',
+                    );
+                    if (context.mounted) {
+                      Navigator.of(context).pushReplacementNamed(
+                          '/dashboard-moderasi-tab-komunitas');
+                    }
+                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF356A3D),
                     foregroundColor: Colors.white,

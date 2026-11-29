@@ -1,6 +1,8 @@
 /// <code-connect file="Figma" node-id="2601-8458" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/demo_session.dart';
+import '../services/supabase_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class TinjauKomunitasModalCatatanRevisiScreen extends StatefulWidget {
@@ -109,13 +111,21 @@ class _TinjauKomunitasModalCatatanRevisiScreenState
                   width: double.infinity,
                   height: 44,
                   child: ElevatedButton(
-                    onPressed: () {
+                    onPressed: () async {
                       if (!FormValidator.validate(context, [
                         FormValidator.requiredText(_noteCtrl.text, 'Catatan perbaikan', minLength: 10),
                       ])) {
                         return;
                       }
-                      Navigator.of(context).pop();
+                      await SupabaseService.updateStatus(
+                        'communities',
+                        DemoSession.activeModerationId ?? 'KOM-2025-001',
+                        'rejected',
+                      );
+                      if (context.mounted) {
+                        Navigator.of(context).pushReplacementNamed(
+                            '/dashboard-moderasi-tab-komunitas');
+                      }
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: DesignTokens.error,

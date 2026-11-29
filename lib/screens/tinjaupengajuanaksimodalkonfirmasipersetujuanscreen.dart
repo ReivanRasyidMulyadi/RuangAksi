@@ -1,6 +1,8 @@
 /// <code-connect file="Figma" node-id="2601-7972" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/demo_session.dart';
+import '../services/supabase_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class TinjauPengajuanAksiModalKonfirmasiPersetujuanScreen
@@ -54,8 +56,17 @@ class TinjauPengajuanAksiModalKonfirmasiPersetujuanScreen
                   width: double.infinity,
                   height: 44,
                   child: ElevatedButton(
-                    onPressed: () => Navigator.of(context)
-                        .pushReplacementNamed('/dashboard-moderasi-tab-aksi'),
+                    onPressed: () async {
+                      await SupabaseService.updateStatus(
+                        'campaigns',
+                        DemoSession.activeModerationId ?? 'AKS-2025-0182',
+                        'active',
+                      );
+                      if (context.mounted) {
+                        Navigator.of(context)
+                            .pushReplacementNamed('/dashboard-moderasi-tab-aksi');
+                      }
+                    },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF356A3D),
                       foregroundColor: Colors.white,

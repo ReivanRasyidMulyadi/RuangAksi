@@ -1,32 +1,79 @@
 /// <code-connect file="Figma" node-id="2601-6916" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/demo_session.dart';
+import '../services/supabase_service.dart';
 import '../widgets/moderasi_shared.dart';
 import '../widgets/ruang_aksi_components.dart';
 
-class DashboardModerasiTabKomunitasScreen extends StatelessWidget {
+class DashboardModerasiTabKomunitasScreen extends StatefulWidget {
   const DashboardModerasiTabKomunitasScreen({super.key});
+
+  @override
+  State<DashboardModerasiTabKomunitasScreen> createState() =>
+      _DashboardModerasiTabKomunitasScreenState();
+}
+
+class _DashboardModerasiTabKomunitasScreenState
+    extends State<DashboardModerasiTabKomunitasScreen> {
+  List<Map<String, dynamic>> _items =
+      List.from(DemoSession.moderationCommunities);
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final rows = await SupabaseService.fetchModerationQueue('communities');
+    if (mounted) setState(() => _items = rows);
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: DesignTokens.background,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              const ModerasiHeader(activeTab: 0, title: 'Halo, Tim Moderator'),
-              const SizedBox(height: 14),
-              _communityCard(
-                context,
-                name: 'Yayasan Bahari Lestari',
-                loc: 'Jakarta Utara, DKI Jakarta',
-                pic: 'Budi Santoso (Ketua) • 24 Jan 2025',
-                desc: 'Fokus pada konservasi mangrove dan pemberdayaan nelayan pesisir Teluk Jakarta.',
-                docs: const ['KTP Ketua', 'Akta Kemenkumham', 'Rekening Bank Yayasan'],
-              ),
-            ],
+        child: RefreshIndicator(
+          onRefresh: _load,
+          color: const Color(0xFF356A3D),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                const ModerasiHeader(activeTab: 0, title: 'Halo, Tim Moderator'),
+                const SizedBox(height: 14),
+                if (_items.isEmpty)
+                  SectionCard(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        child: Text(
+                          'Semua pengajuan komunitas sudah ditinjau ✓',
+                          style: raFont(13, FontWeight.w600, DesignTokens.textSecondary),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  ..._items.map((item) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _communityCard(
+                          context,
+                          id: (item['id'] ?? '').toString(),
+                          name: (item['name'] ?? 'Komunitas Baru').toString(),
+                          loc: (item['loc'] ?? item['address'] ?? 'Indonesia').toString(),
+                          pic: (item['pic'] ?? item['whatsapp_admin'] ?? 'Admin').toString(),
+                          desc: (item['desc'] ?? item['description'] ?? '').toString(),
+                          docs: (item['docs'] is List)
+                              ? (item['docs'] as List).map((e) => e.toString()).toList()
+                              : const ['KTP Ketua', 'Selfie KYC', 'Rekening Yayasan'],
+                        ),
+                      )),
+              ],
+            ),
           ),
         ),
       ),
@@ -35,6 +82,7 @@ class DashboardModerasiTabKomunitasScreen extends StatelessWidget {
 
   Widget _communityCard(
     BuildContext context, {
+    required String id,
     required String name,
     required String loc,
     required String pic,
@@ -99,8 +147,12 @@ class DashboardModerasiTabKomunitasScreen extends StatelessWidget {
             width: double.infinity,
             height: 40,
             child: ElevatedButton(
-              onPressed: () => Navigator.of(context)
-                  .pushNamed('/tinjau-komunitas-verifikasi-kyc'),
+              onPressed: () async {
+                DemoSession.activeModerationId = id;
+                await Navigator.of(context)
+                    .pushNamed('/tinjau-komunitas-verifikasi-kyc');
+                _load();
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF356A3D),
                 foregroundColor: Colors.white,

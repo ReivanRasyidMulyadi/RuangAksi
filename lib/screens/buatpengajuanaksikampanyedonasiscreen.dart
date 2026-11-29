@@ -1,6 +1,7 @@
 /// <code-connect file="Figma" node-id="2601-5386" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/supabase_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class BuatPengajuanAksiKampanyeDonasiScreen extends StatefulWidget {
@@ -45,7 +46,7 @@ class _BuatPengajuanAksiKampanyeDonasiScreenState
             width: double.infinity,
             height: 46,
             child: ElevatedButton(
-              onPressed: () {
+              onPressed: () async {
                 if (!FormValidator.validate(context, [
                   FormValidator.requiredText(_titleCtrl.text, 'Judul kampanye', minLength: 8),
                   FormValidator.amountMin(_targetCtrl.text, 100000, 'Target dana'),
@@ -53,6 +54,16 @@ class _BuatPengajuanAksiKampanyeDonasiScreenState
                 ])) {
                   return;
                 }
+                final targetAmount = int.tryParse(
+                        _targetCtrl.text.replaceAll(RegExp(r'\D'), '')) ??
+                    0;
+                await SupabaseService.submitCampaign(
+                  type: 'donation',
+                  title: _titleCtrl.text.trim(),
+                  description: _descCtrl.text.trim(),
+                  targetAmount: targetAmount,
+                );
+                if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Pengajuan kampanye berhasil dikirim untuk kurasi!')),
                 );

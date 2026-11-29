@@ -1,32 +1,82 @@
 /// <code-connect file="Figma" node-id="2601-6619" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/demo_session.dart';
+import '../services/supabase_service.dart';
 import '../widgets/moderasi_shared.dart';
 import '../widgets/ruang_aksi_components.dart';
 
-class DashboardModerasiTabAksiScreen extends StatelessWidget {
+class DashboardModerasiTabAksiScreen extends StatefulWidget {
   const DashboardModerasiTabAksiScreen({super.key});
+
+  @override
+  State<DashboardModerasiTabAksiScreen> createState() =>
+      _DashboardModerasiTabAksiScreenState();
+}
+
+class _DashboardModerasiTabAksiScreenState
+    extends State<DashboardModerasiTabAksiScreen> {
+  List<Map<String, dynamic>> _items = List.from(DemoSession.moderationActions);
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final rows = await SupabaseService.fetchModerationQueue('campaigns');
+    if (mounted) setState(() => _items = rows);
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: DesignTokens.background,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              const ModerasiHeader(activeTab: 1, title: 'Antrean Moderasi Aksi'),
-              const SizedBox(height: 14),
-              _actionCard(
-                context,
-                tag: 'Volunteer + Lapangan',
-                title: 'Aksi Tanam 1.000 Mangrove & Konservasi Muara',
-                org: 'Komunitas Hijau Lestari',
-                meta: 'Target: 30 relawan • 15 Feb 2025 • Ekowisata Mangrove PIK',
-                note: 'Draf proposal diselaraskan dengan bantuan Gemini AI',
-              ),
-            ],
+        child: RefreshIndicator(
+          onRefresh: _load,
+          color: const Color(0xFF356A3D),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                const ModerasiHeader(activeTab: 1, title: 'Antrean Moderasi Aksi'),
+                const SizedBox(height: 14),
+                if (_items.isEmpty)
+                  SectionCard(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        child: Text(
+                          'Semua pengajuan aksi sudah selesai ditinjau ✓',
+                          style: raFont(13, FontWeight.w600, DesignTokens.textSecondary),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  ..._items.map((item) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _actionCard(
+                          context,
+                          id: (item['id'] ?? '').toString(),
+                          tag: (item['tag'] ??
+                                  (item['type'] == 'donation'
+                                      ? 'Kampanye Donasi'
+                                      : 'Volunteer + Lapangan'))
+                              .toString(),
+                          title: (item['title'] ?? 'Pengajuan Aksi').toString(),
+                          org: (item['organizer'] ?? 'Komunitas RuangAksi').toString(),
+                          meta: (item['meta'] ??
+                                  '${item['location'] ?? 'Indonesia'} • ${item['event_date'] ?? 'Segera'}')
+                              .toString(),
+                          note: (item['note'] ?? item['description'] ?? '').toString(),
+                        ),
+                      )),
+              ],
+            ),
           ),
         ),
       ),
@@ -35,6 +85,7 @@ class DashboardModerasiTabAksiScreen extends StatelessWidget {
 
   Widget _actionCard(
     BuildContext context, {
+    required String id,
     required String tag,
     required String title,
     required String org,
@@ -82,8 +133,11 @@ class DashboardModerasiTabAksiScreen extends StatelessWidget {
             width: double.infinity,
             height: 40,
             child: ElevatedButton(
-              onPressed: () =>
-                  Navigator.of(context).pushNamed('/tinjau-pengajuan-aksi'),
+              onPressed: () async {
+                DemoSession.activeModerationId = id;
+                await Navigator.of(context).pushNamed('/tinjau-pengajuan-aksi');
+                _load();
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF356A3D),
                 foregroundColor: Colors.white,

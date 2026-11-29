@@ -1,6 +1,7 @@
 /// <code-connect file="Figma" node-id="2601-5160" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/supabase_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class BuatPengajuanAksiKegiatanVolunteerScreen extends StatefulWidget {
@@ -49,7 +50,7 @@ class _BuatPengajuanAksiKegiatanVolunteerScreenState
             width: double.infinity,
             height: 46,
             child: ElevatedButton(
-              onPressed: () {
+              onPressed: () async {
                 final quota = int.tryParse(_quotaCtrl.text.trim()) ?? 0;
                 if (!FormValidator.validate(context, [
                   FormValidator.requiredText(_nameCtrl.text, 'Nama kegiatan', minLength: 8),
@@ -60,6 +61,14 @@ class _BuatPengajuanAksiKegiatanVolunteerScreenState
                 ])) {
                   return;
                 }
+                await SupabaseService.submitCampaign(
+                  type: 'volunteer',
+                  title: _nameCtrl.text.trim(),
+                  description: _descCtrl.text.trim(),
+                  targetVolunteers: quota,
+                  location: _locationCtrl.text.trim(),
+                );
+                if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Pengajuan kegiatan relawan berhasil dikirim!')),
                 );

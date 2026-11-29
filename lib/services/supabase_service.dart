@@ -106,7 +106,9 @@ class SupabaseService {
     String? proofUrl,
     bool isAnonymous = false,
   }) async {
+    final refId = 'RA-${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}';
     DemoSession.localDonations.insert(0, {
+      'id': refId,
       'title': 'Bantu Paket Sembako Keluarga Prasejahtera Pesisir',
       'organizer': 'Yayasan Lentera Asa',
       'amount': amount,
@@ -114,8 +116,20 @@ class SupabaseService {
       'delivery_method': deliveryMethod,
       'items_summary': itemsSummary,
       'status': 'pending',
-      'ref': 'RA-${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}',
+      'ref': refId,
       'time': 'Baru saja',
+    });
+    DemoSession.moderationDonations.insert(0, {
+      'id': refId,
+      'donor': isAnonymous ? 'Hamba Allah' : DemoSession.current.name,
+      'program': 'Bantu Paket Sembako Keluarga Prasejahtera Pesisir',
+      'method': donationType == 'goods'
+          ? (deliveryMethod ?? 'Donasi Barang')
+          : 'Transfer Manual',
+      'amount': donationType == 'goods'
+          ? (itemsSummary ?? 'Paket Barang')
+          : 'Rp $amount',
+      'status': 'pending',
     });
     final client = _client;
     if (client == null || client.auth.currentUser == null) return;
@@ -240,6 +254,16 @@ class SupabaseService {
     required String bankAccount,
     required String bankOwner,
   }) async {
+    final komId = 'KOM-${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}';
+    DemoSession.moderationCommunities.insert(0, {
+      'id': komId,
+      'name': name,
+      'loc': address,
+      'pic': '${DemoSession.current.name} • Baru saja',
+      'desc': description,
+      'docs': ['KTP Ketua', 'Selfie KYC', 'Rekening $bankName'],
+      'status': 'pending',
+    });
     final client = _client;
     if (client == null || client.auth.currentUser == null) return;
     try {
@@ -253,6 +277,53 @@ class SupabaseService {
         'bank_name': bankName,
         'bank_account': bankAccount,
         'bank_owner': bankOwner,
+        'status': 'pending',
+      });
+    } catch (_) {}
+  }
+
+  static Future<void> submitCampaign({
+    required String type,
+    required String title,
+    required String description,
+    int targetAmount = 0,
+    int targetVolunteers = 0,
+    String location = 'Indonesia',
+    String eventDate = 'Segera',
+  }) async {
+    final aksId = 'AKS-${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}';
+    DemoSession.moderationActions.insert(0, {
+      'id': aksId,
+      'type': type,
+      'tag': type == 'donation' ? 'Kampanye Donasi' : 'Volunteer + Lapangan',
+      'title': title,
+      'organizer': DemoSession.current.name,
+      'meta': type == 'donation'
+          ? 'Target: Rp $targetAmount • $location'
+          : 'Target: $targetVolunteers relawan • $location',
+      'note': description,
+      'sdg_tags': [type == 'donation' ? 'SDG 1' : 'SDG 13'],
+      'target_amount': targetAmount,
+      'collected_amount': 0,
+      'target_volunteers': targetVolunteers,
+      'registered_volunteers': 0,
+      'event_date': eventDate,
+      'location': location,
+      'status': 'pending',
+    });
+    final client = _client;
+    if (client == null || client.auth.currentUser == null) return;
+    try {
+      await client.from('campaigns').insert({
+        'type': type,
+        'title': title,
+        'sdg_tags': [type == 'donation' ? 'SDG 1' : 'SDG 13'],
+        'target_amount': targetAmount,
+        'collected_amount': 0,
+        'target_volunteers': targetVolunteers,
+        'location': location,
+        'event_date': eventDate,
+        'description': description,
         'status': 'pending',
       });
     } catch (_) {}
@@ -275,11 +346,30 @@ class SupabaseService {
   }
 
   static Future<void> updateStatus(String table, String id, String status) async {
+    DemoSession.resolveModeration(table, id, status);
     final client = _client;
     if (client == null || client.auth.currentUser == null) return;
     try {
       await client.from(table).update({'status': status}).eq('id', id);
     } catch (_) {}
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchModerationQueue(String table) async {
+    final client = _client;
+    if (client != null && client.auth.currentUser != null) {
+      try {
+        final rows = await client
+            .from(table)
+            .select()
+            .eq('status', 'pending')
+            .order('created_at', ascending: false);
+        if (rows.isNotEmpty) return List<Map<String, dynamic>>.from(rows);
+      } catch (_) {}
+    }
+    if (table == 'campaigns') return List.from(DemoSession.moderationActions);
+    if (table == 'donations') return List.from(DemoSession.moderationDonations);
+    if (table == 'communities') return List.from(DemoSession.moderationCommunities);
+    return [];
   }
 
   static Future<List<Map<String, dynamic>>> fetchTable(String table) async {
@@ -293,30 +383,8 @@ class SupabaseService {
     }
   }
 
-  static List<Map<String, dynamic>> get defaultCampaigns => [
-        {
-          'id': '11111111-1111-1111-1111-111111111111',
-          'type': 'donation',
-          'title': 'Bantu Paket Sembako Keluarga Prasejahtera Pesisir',
-          'organizer': 'Yayasan Lentera Asa',
-          'sdg_tags': ['SDG 1'],
-          'target_amount': 10000000,
-          'collected_amount': 3500000,
-          'event_date': '14 Hari Lagi',
-          'location': 'Muara Gembong, Bekasi',
-        },
-        {
-          'id': '22222222-2222-2222-2222-222222222222',
-          'type': 'volunteer',
-          'title': 'Aksi Tanam 1.000 Mangrove & Bersih Pantai Muara',
-          'organizer': 'Komunitas Hijau Lestari',
-          'sdg_tags': ['SDG 13', 'SDG 15'],
-          'target_volunteers': 30,
-          'registered_volunteers': 15,
-          'event_date': 'Sabtu, 28 Mar 2026 • 07:30 WIB',
-          'location': 'Hutan Mangrove Ecomarine, Jakarta Utara',
-        },
-      ];
+  static List<Map<String, dynamic>> get defaultCampaigns =>
+      List<Map<String, dynamic>>.from(DemoSession.localCampaigns);
 
   static Future<List<Map<String, dynamic>>> fetchCampaigns() async {
     final client = _client;
