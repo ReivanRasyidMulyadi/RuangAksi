@@ -17,8 +17,70 @@ class _DonasiBarangLayakPakaiScreenState
   int _berasQty = 4;
   int _minyakQty = 6;
   bool _pakaianSelected = false;
+  final List<Map<String, dynamic>> _customItems = [];
   final _noteCtrl = TextEditingController();
   final List<PickedPhoto> _photos = [];
+
+  int get _totalCustomQty =>
+      _customItems.fold<int>(0, (sum, item) => sum + (item['qty'] as int));
+
+  int get _totalKinds =>
+      2 + (_pakaianSelected ? 1 : 0) + _customItems.length;
+
+  Future<void> _showAddCustomItemDialog() async {
+    final nameCtrl = TextEditingController();
+    final qtyCtrl = TextEditingController(text: '1');
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Tambah Jenis Barang',
+            style: raFont(15, FontWeight.w700, DesignTokens.textPrimary)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Nama Barang',
+                hintText: 'Contoh: Selimut / Susu Bayi',
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: qtyCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Jumlah',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final name = nameCtrl.text.trim();
+              final qty = int.tryParse(qtyCtrl.text.trim()) ?? 1;
+              if (name.isNotEmpty) {
+                Navigator.of(ctx).pop({'name': name, 'qty': qty > 0 ? qty : 1});
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF356A3D),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Tambah'),
+          ),
+        ],
+      ),
+    );
+    if (result != null && mounted) {
+      setState(() => _customItems.add(result));
+    }
+  }
 
   Future<void> _addPhoto() async {
     final picked = await pickPhotoFromGallery();
@@ -40,13 +102,22 @@ class _DonasiBarangLayakPakaiScreenState
       appBar: const RuangAksiAppBar(title: 'Donasi Barang'),
       bottomNavigationBar: StickyBottomBar(
         topLabel: 'Total Item',
-        valueLabel: '2 Jenis Barang • ${_berasQty + _minyakQty} Item',
+        valueLabel: '$_totalKinds Jenis Barang • ${_berasQty + _minyakQty + _totalCustomQty} Item',
         buttonText: 'Kirim Donasi Barang',
         onPressed: () async {
+          final customSummary = _customItems
+              .map((e) => '${e['name']} ${e['qty']} Unit')
+              .join(', ');
+          final fullSummary = [
+            'Beras $_berasQty Karung',
+            'Minyak $_minyakQty Botol',
+            if (_pakaianSelected) 'Pakaian Layak Pakai',
+            if (customSummary.isNotEmpty) customSummary,
+          ].join(', ');
           await SupabaseService.submitDonation(
             donationType: 'goods',
             deliveryMethod: 'Drop-off Langsung',
-            itemsSummary: 'Beras $_berasQty Karung, Minyak $_minyakQty Botol',
+            itemsSummary: fullSummary,
           );
           if (context.mounted) {
             Navigator.of(context).pushNamed('/konfirmasi-donasi-barang');
@@ -139,11 +210,34 @@ class _DonasiBarangLayakPakaiScreenState
               ),
             ),
           ),
+          ..._customItems.asMap().entries.map((entry) {
+            final idx = entry.key;
+            final item = entry.value;
+            final qty = item['qty'] as int;
+            return Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: _qtyItem(
+                selected: true,
+                title: item['name'] as String,
+                subtitle: 'Barang Tambahan',
+                qty: qty,
+                unit: 'Unit',
+                onMinus: () => setState(() {
+                  if (qty > 1) {
+                    _customItems[idx]['qty'] = qty - 1;
+                  } else {
+                    _customItems.removeAt(idx);
+                  }
+                }),
+                onPlus: () => setState(() => _customItems[idx]['qty'] = qty + 1),
+              ),
+            );
+          }),
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
-              onPressed: () {},
+              onPressed: _showAddCustomItemDialog,
               icon: const Icon(Icons.add, size: 16),
               label: Text('Tambah Jenis Barang Lainnya',
                   style: raFont(12, FontWeight.w600, const Color(0xFF356A3D))),

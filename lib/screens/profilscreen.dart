@@ -33,7 +33,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
         ),
         actions: [
           IconButton(
-            onPressed: () {},
+            onPressed: () => _showSettingsSheet(context),
             icon: const Icon(Icons.settings_outlined, color: DesignTokens.textPrimary),
           ),
         ],
@@ -54,6 +54,55 @@ class _ProfilScreenState extends State<ProfilScreen> {
                 style: raFont(11, FontWeight.w600, DesignTokens.textSecondary)),
             Text('Wadah Aksi Relawan & Kebaikan Terverifikasi',
                 style: raFont(10.5, FontWeight.w400, DesignTokens.textSecondary)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showSettingsSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Pengaturan Akun',
+                style: raFont(15, FontWeight.w700, DesignTokens.textPrimary)),
+            const SizedBox(height: 10),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined, color: Color(0xFF356A3D)),
+              title: Text('Edit Profil Lengkap',
+                  style: raFont(13.5, FontWeight.w600, DesignTokens.textPrimary)),
+              onTap: () {
+                Navigator.of(ctx).pop();
+                Navigator.of(context).pushNamed('/edit-profil-lengkap');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.info_outline, color: Color(0xFF356A3D)),
+              title: Text('Tentang RuangAksi',
+                  style: raFont(13.5, FontWeight.w600, DesignTokens.textPrimary)),
+              subtitle: Text('Versi 2.4.0 • Platform Aksi Sosial',
+                  style: raFont(11.5, FontWeight.w400, DesignTokens.textSecondary)),
+              onTap: () => Navigator.of(ctx).pop(),
+            ),
+            ListTile(
+              leading: const Icon(Icons.logout, color: Colors.redAccent),
+              title: Text('Keluar ke Halaman Login',
+                  style: raFont(13.5, FontWeight.w600, Colors.redAccent)),
+              onTap: () {
+                Navigator.of(ctx).pop();
+                Navigator.of(context).pushNamedAndRemoveUntil(
+                  '/autentikasi-login',
+                  (route) => false,
+                );
+              },
+            ),
           ],
         ),
       ),

@@ -268,12 +268,66 @@ class _KelolaKomunitasSayaTampilanRapiScreenState
               const SizedBox(width: 8),
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () {},
+                  onPressed: _showBroadcastDialog,
                   child: Text('Kirim Broadcast',
                       style: raFont(11.5, FontWeight.w600, DesignTokens.textPrimary)),
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showBroadcastDialog() {
+    final msgCtrl = TextEditingController();
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Kirim Broadcast Relawan',
+            style: raFont(15, FontWeight.w700, DesignTokens.textPrimary)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Pesan akan dikirim ke 24 relawan terkonfirmasi.',
+                style: raFont(12, FontWeight.w400, DesignTokens.textSecondary)),
+            const SizedBox(height: 10),
+            TextField(
+              controller: msgCtrl,
+              maxLines: 3,
+              decoration: InputDecoration(
+                hintText: 'Contoh: Jangan lupa bawa botol minum & topi besok pagi!',
+                hintStyle: raFont(12, FontWeight.w400, DesignTokens.textSecondary),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final text = msgCtrl.text.trim();
+              Navigator.of(ctx).pop();
+              if (text.isNotEmpty && mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Broadcast terkirim ke 24 relawan!'),
+                    backgroundColor: Color(0xFF356A3D),
+                  ),
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF356A3D),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Kirim'),
           ),
         ],
       ),

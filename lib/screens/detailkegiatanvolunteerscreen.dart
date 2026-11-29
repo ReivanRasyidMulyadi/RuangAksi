@@ -114,6 +114,86 @@ class _DetailKegiatanVolunteerScreenState
     );
   }
 
+  void _showOrganizerProfile(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const CircleAvatar(
+                  radius: 24,
+                  backgroundColor: Color(0xFFECFDF3),
+                  child: Icon(Icons.eco, color: Color(0xFF356A3D), size: 24),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text('Komunitas Hijau Lestari',
+                              style: raFont(15, FontWeight.w700, DesignTokens.textPrimary)),
+                          const SizedBox(width: 4),
+                          const Icon(Icons.verified, size: 16, color: Color(0xFF0284C7)),
+                        ],
+                      ),
+                      Text('Terverifikasi • Jakarta Utara',
+                          style: raFont(12, FontWeight.w500, DesignTokens.textSecondary)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Komunitas relawan lingkungan pesisir yang fokus pada rehabilitasi mangrove, edukasi iklim, dan aksi bersih pantai sejak 2023.',
+              style: raFont(12.5, FontWeight.w400, DesignTokens.textPrimary),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                Column(children: [
+                  Text('14', style: raFont(16, FontWeight.w700, const Color(0xFF356A3D))),
+                  Text('Aksi Selesai', style: raFont(11, FontWeight.w500, DesignTokens.textSecondary)),
+                ]),
+                Column(children: [
+                  Text('420+', style: raFont(16, FontWeight.w700, const Color(0xFF356A3D))),
+                  Text('Relawan', style: raFont(11, FontWeight.w500, DesignTokens.textSecondary)),
+                ]),
+                Column(children: [
+                  Text('4.9', style: raFont(16, FontWeight.w700, const Color(0xFF356A3D))),
+                  Text('Rating', style: raFont(11, FontWeight.w500, DesignTokens.textSecondary)),
+                ]),
+              ],
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF356A3D),
+                  foregroundColor: Colors.white,
+                ),
+                child: const Text('Tutup'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildBanner() {
     return Container(
       height: 180,
@@ -198,7 +278,7 @@ class _DetailKegiatanVolunteerScreenState
             ),
           ),
           OutlinedButton(
-            onPressed: () {},
+            onPressed: () => _showOrganizerProfile(context),
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               side: const BorderSide(color: Color(0xFFDDE3EC)),

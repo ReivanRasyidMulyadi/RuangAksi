@@ -17,6 +17,21 @@ class _BuatPengajuanAksiModalAsistensiGeminiAiScreenState
       text: 'tanam 1000 bibit mangrove, pantai muara jakarta, cegah abrasi, butuh 30 relawan sabtu pagi, sertifikat & konsumsi disediakan');
   final _draftCtrl = TextEditingController(
       text: 'Pesisir Jakarta menghadapi ancaman abrasi serius setiap harinya. Melalui Aksi Tanam 1.000 Mangrove Muara, kami mengundang 30 relawan peduli lingkungan untuk bersama-sama menanam bibit bakau, menahan ombak, dan menjaga ekosistem pesisir. Kami menyediakan peralatan tanam, konsumsi, serta e-sertifikat.');
+  int _variantIndex = 0;
+
+  void _regenerateDraft() {
+    final kw = _keywordsCtrl.text.trim();
+    final topic = kw.isEmpty ? 'kegiatan sosial bersama komunitas' : kw;
+    final variants = [
+      'Pesisir Jakarta menghadapi ancaman abrasi serius setiap harinya. Melalui $topic, kami mengundang relawan peduli untuk berkolaborasi langsung di lapangan, menjaga ekosistem, dan memberi dampak nyata. Peralatan, konsumsi, dan e-sertifikat telah kami siapkan.',
+      'Mari ambil bagian dalam gerakan nyata bersama RuangAksi! Fokus aksi kali ini: $topic. Setiap kontribusi tenaga dan waktu Anda akan langsung dirasakan oleh warga dan lingkungan sekitar. Daftarkan diri Anda sekarang dan ajak teman bergabung!',
+      'Bersama kita bisa menciptakan perubahan berkelanjutan. Program ini mengangkat inisiatif: $topic. Seluruh kegiatan dilaksanakan secara transparan dengan pendampingan koordinator lapangan dan laporan dampak terverifikasi.',
+    ];
+    setState(() {
+      _variantIndex = (_variantIndex + 1) % variants.length;
+      _draftCtrl.text = variants[_variantIndex];
+    });
+  }
 
   @override
   void dispose() {
@@ -87,7 +102,7 @@ class _BuatPengajuanAksiModalAsistensiGeminiAiScreenState
                   width: double.infinity,
                   height: 44,
                   child: ElevatedButton.icon(
-                    onPressed: () => setState(() {}),
+                    onPressed: _regenerateDraft,
                     icon: const Icon(Icons.auto_awesome, size: 16),
                     label: Text('Buat Draf Deskripsi',
                         style: raFont(13, FontWeight.w700, Colors.white)),
@@ -133,7 +148,7 @@ class _BuatPengajuanAksiModalAsistensiGeminiAiScreenState
                 Row(
                   children: [
                     OutlinedButton.icon(
-                      onPressed: () {},
+                      onPressed: _regenerateDraft,
                       icon: const Icon(Icons.refresh, size: 16),
                       label: const Text('Buat Ulang'),
                     ),
@@ -142,7 +157,7 @@ class _BuatPengajuanAksiModalAsistensiGeminiAiScreenState
                       child: SizedBox(
                         height: 44,
                         child: ElevatedButton.icon(
-                          onPressed: () => Navigator.of(context).pop(),
+                          onPressed: () => Navigator.of(context).pop(_draftCtrl.text),
                           icon: const Icon(Icons.check, size: 16),
                           label: Text('Gunakan Draf Ini',
                               style: raFont(13, FontWeight.w700, Colors.white)),

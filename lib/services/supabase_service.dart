@@ -292,4 +292,44 @@ class SupabaseService {
       return [];
     }
   }
+
+  static List<Map<String, dynamic>> get defaultCampaigns => [
+        {
+          'id': '11111111-1111-1111-1111-111111111111',
+          'type': 'donation',
+          'title': 'Bantu Paket Sembako Keluarga Prasejahtera Pesisir',
+          'organizer': 'Yayasan Lentera Asa',
+          'sdg_tags': ['SDG 1'],
+          'target_amount': 10000000,
+          'collected_amount': 3500000,
+          'event_date': '14 Hari Lagi',
+          'location': 'Muara Gembong, Bekasi',
+        },
+        {
+          'id': '22222222-2222-2222-2222-222222222222',
+          'type': 'volunteer',
+          'title': 'Aksi Tanam 1.000 Mangrove & Bersih Pantai Muara',
+          'organizer': 'Komunitas Hijau Lestari',
+          'sdg_tags': ['SDG 13', 'SDG 15'],
+          'target_volunteers': 30,
+          'registered_volunteers': 15,
+          'event_date': 'Sabtu, 28 Mar 2026 • 07:30 WIB',
+          'location': 'Hutan Mangrove Ecomarine, Jakarta Utara',
+        },
+      ];
+
+  static Future<List<Map<String, dynamic>>> fetchCampaigns() async {
+    final client = _client;
+    if (client != null) {
+      try {
+        final rows = await client
+            .from('campaigns')
+            .select()
+            .eq('status', 'active')
+            .order('created_at', ascending: false);
+        if (rows.isNotEmpty) return List<Map<String, dynamic>>.from(rows);
+      } catch (_) {}
+    }
+    return defaultCampaigns;
+  }
 }

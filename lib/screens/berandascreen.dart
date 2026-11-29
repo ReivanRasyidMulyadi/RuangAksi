@@ -1,6 +1,8 @@
 /// <code-connect file="Figma" node-id="2601-529" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/demo_session.dart';
+import '../services/supabase_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class BerandaScreen extends StatefulWidget {
@@ -15,6 +17,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
   int _selectedSdg = 0;
   final _searchCtrl = TextEditingController();
   String _searchQuery = '';
+  List<Map<String, dynamic>> _campaigns = SupabaseService.defaultCampaigns;
 
   final _sdgFilters = const [
     'Semua',
@@ -23,65 +26,94 @@ class _BerandaScreenState extends State<BerandaScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _loadCampaigns();
+  }
+
+  Future<void> _loadCampaigns() async {
+    final rows = await SupabaseService.fetchCampaigns();
+    if (mounted) {
+      setState(() => _campaigns = rows);
+    }
+  }
+
+  @override
   void dispose() {
     _searchCtrl.dispose();
     super.dispose();
   }
 
-  bool get _matchesDonation {
-    if (_selectedSdg == 2) return false;
+  bool _matchesFilter(Map<String, dynamic> c) {
+    final tags = (c['sdg_tags'] as List?)?.map((e) => e.toString()).toList() ?? [];
+    if (_selectedSdg == 1 && !tags.any((t) => t.contains('SDG 1'))) return false;
+    if (_selectedSdg == 2 && !tags.any((t) => t.contains('SDG 13'))) return false;
     if (_searchQuery.isEmpty) return true;
-    const text = 'bantu paket sembako keluarga prasejahtera pesisir yayasan lentera asa';
-    return text.contains(_searchQuery.toLowerCase());
-  }
-
-  bool get _matchesVolunteer {
-    if (_selectedSdg == 1) return false;
-    if (_searchQuery.isEmpty) return true;
-    const text = 'aksi tanam 1.000 mangrove bersih pantai muara komunitas hijau lestari';
-    return text.contains(_searchQuery.toLowerCase());
+    final haystack =
+        '${c['title'] ?? ''} ${c['organizer'] ?? ''} ${c['location'] ?? ''}'
+            .toLowerCase();
+    return haystack.contains(_searchQuery.toLowerCase());
   }
 
   @override
   Widget build(BuildContext context) {
-    final showDonation = _matchesDonation && (_selectedTab == 0 || _selectedSdg != 0 || _searchQuery.isNotEmpty);
-    final showVolunteer = _matchesVolunteer && (_selectedTab == 1 || _selectedSdg == 0 || _selectedSdg == 2);
+    final donationList = _campaigns
+        .where((c) => c['type'] == 'donation' && _matchesFilter(c))
+        .toList();
+    final volunteerList = _campaigns
+        .where((c) => c['type'] == 'volunteer' && _matchesFilter(c))
+        .toList();
+    final showDonation = donationList.isNotEmpty &&
+        (_selectedTab == 0 || _selectedSdg != 0 || _searchQuery.isNotEmpty);
+    final showVolunteer = volunteerList.isNotEmpty &&
+        (_selectedTab == 1 || _selectedSdg == 0 || _selectedSdg == 2);
 
     return Scaffold(
       backgroundColor: DesignTokens.background,
       bottomNavigationBar: const RuangAksiBottomNav(currentIndex: 0),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildGreetingHeader(),
-              const SizedBox(height: 14),
-              _buildSearchBar(),
-              const SizedBox(height: 12),
-              _buildCategoryToggle(),
-              const SizedBox(height: 12),
-              _buildSdgChips(),
-              if (showDonation) ...[
-                const SizedBox(height: 20),
-                _buildSectionHeader('Aksi Donasi Mendesak', 'Prioritas', const Color(0xFFDC2626)),
-                const SizedBox(height: 10),
-                _buildUrgentDonationCard(context),
+        child: RefreshIndicator(
+          onRefresh: _loadCampaigns,
+          color: const Color(0xFF356A3D),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildGreetingHeader(),
+                const SizedBox(height: 14),
+                _buildSearchBar(),
+                const SizedBox(height: 12),
+                _buildCategoryToggle(),
+                const SizedBox(height: 12),
+                _buildSdgChips(),
+                if (showDonation) ...[
+                  const SizedBox(height: 20),
+                  _buildSectionHeader('Aksi Donasi Mendesak', 'Prioritas', const Color(0xFFDC2626)),
+                  const SizedBox(height: 10),
+                  ...donationList.map((c) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _buildUrgentDonationCard(context, c),
+                      )),
+                ],
+                if (showVolunteer) ...[
+                  const SizedBox(height: 20),
+                  _buildSectionHeader('Aksi Relawan Mendatang', 'Segera', const Color(0xFFD97706)),
+                  const SizedBox(height: 10),
+                  ...volunteerList.map((c) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _buildUpcomingVolunteerCard(context, c),
+                      )),
+                ],
+                if (!showDonation && !showVolunteer) ...[
+                  const SizedBox(height: 20),
+                  _buildInteractiveStatusHeader(),
+                  const SizedBox(height: 10),
+                  _buildEmptyStateCard(),
+                ],
               ],
-              if (showVolunteer) ...[
-                const SizedBox(height: 20),
-                _buildSectionHeader('Aksi Relawan Mendatang', 'Segera', const Color(0xFFD97706)),
-                const SizedBox(height: 10),
-                _buildUpcomingVolunteerCard(context),
-              ],
-              if (!showDonation && !showVolunteer) ...[
-                const SizedBox(height: 20),
-                _buildInteractiveStatusHeader(),
-                const SizedBox(height: 10),
-                _buildEmptyStateCard(),
-              ],
-            ],
+            ),
           ),
         ),
       ),
@@ -89,13 +121,14 @@ class _BerandaScreenState extends State<BerandaScreen> {
   }
 
   Widget _buildGreetingHeader() {
+    final firstName = DemoSession.current.name.split(' ').first;
     return Row(
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Halo, Nadya 👋',
+              Text('Halo, $firstName 👋',
                   style: raFont(18, FontWeight.w700, DesignTokens.textPrimary)),
               const SizedBox(height: 2),
               Text('Mari berbuat baik hari ini',
@@ -258,7 +291,26 @@ class _BerandaScreenState extends State<BerandaScreen> {
     );
   }
 
-  Widget _buildUrgentDonationCard(BuildContext context) {
+  String _formatRupiah(int amount) {
+    final s = amount.toString();
+    final buf = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
+      buf.write(s[i]);
+    }
+    return 'Rp $buf';
+  }
+
+  Widget _buildUrgentDonationCard(BuildContext context, Map<String, dynamic> c) {
+    final title = (c['title'] ?? 'Bantu Paket Sembako Keluarga Prasejahtera Pesisir').toString();
+    final organizer = (c['organizer'] ?? 'Yayasan Lentera Asa').toString();
+    final tags = (c['sdg_tags'] as List?)?.map((e) => e.toString()).toList() ?? ['SDG 1'];
+    final collected = (c['collected_amount'] as num?)?.toInt() ?? 3500000;
+    final target = (c['target_amount'] as num?)?.toInt() ?? 10000000;
+    final progress = target > 0 ? (collected / target).clamp(0.0, 1.0) : 0.0;
+    final pct = (progress * 100).round();
+    final eventDate = (c['event_date'] ?? '14 Hari Lagi').toString();
+
     return GestureDetector(
       onTap: () => Navigator.of(context).pushNamed('/detail-kampanye-donasi'),
       child: SectionCard(
@@ -287,9 +339,9 @@ class _BerandaScreenState extends State<BerandaScreen> {
                     left: 10,
                     child: Row(
                       children: [
-                        _imgBadge('SDG 1', const Color(0xFF1E242B)),
+                        _imgBadge(tags.join(' & '), const Color(0xFF1E242B)),
                         const SizedBox(width: 6),
-                        _imgBadge('Tersisa 14 Hari', const Color(0xFF356A3D)),
+                        _imgBadge('Tersisa $eventDate', const Color(0xFF356A3D)),
                       ],
                     ),
                   ),
@@ -302,13 +354,13 @@ class _BerandaScreenState extends State<BerandaScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Bantu Paket Sembako Keluarga Prasejahtera Pesisir',
+                    title,
                     style: raFont(14, FontWeight.w700, DesignTokens.textPrimary, height: 1.3),
                   ),
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      Text('Yayasan Lentera Asa',
+                      Text(organizer,
                           style: raFont(11.5, FontWeight.w500, DesignTokens.textSecondary)),
                       const SizedBox(width: 4),
                       const Icon(Icons.verified, size: 13, color: Color(0xFF0284C7)),
@@ -322,28 +374,28 @@ class _BerandaScreenState extends State<BerandaScreen> {
                         text: TextSpan(
                           children: [
                             TextSpan(
-                              text: 'Rp 3.500.000',
+                              text: _formatRupiah(collected),
                               style: raFont(13, FontWeight.w700, const Color(0xFF356A3D)),
                             ),
                             TextSpan(
-                              text: ' / Rp 10jt',
+                              text: ' / ${_formatRupiah(target)}',
                               style: raFont(11, FontWeight.w400, DesignTokens.textSecondary),
                             ),
                           ],
                         ),
                       ),
-                      Text('35% • 14 hari lagi',
+                      Text('$pct% • $eventDate',
                           style: raFont(11, FontWeight.w600, DesignTokens.textSecondary)),
                     ],
                   ),
                   const SizedBox(height: 6),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(999),
-                    child: const LinearProgressIndicator(
-                      value: 0.35,
+                    child: LinearProgressIndicator(
+                      value: progress,
                       minHeight: 6,
-                      backgroundColor: Color(0xFFE5E7EB),
-                      color: Color(0xFF356A3D),
+                      backgroundColor: const Color(0xFFE5E7EB),
+                      color: const Color(0xFF356A3D),
                     ),
                   ),
                 ],
@@ -355,7 +407,15 @@ class _BerandaScreenState extends State<BerandaScreen> {
     );
   }
 
-  Widget _buildUpcomingVolunteerCard(BuildContext context) {
+  Widget _buildUpcomingVolunteerCard(BuildContext context, Map<String, dynamic> c) {
+    final title = (c['title'] ?? 'Aksi Tanam 1.000 Mangrove & Bersih Pantai Muara').toString();
+    final organizer = (c['organizer'] ?? 'Komunitas Hijau Lestari').toString();
+    final tags = (c['sdg_tags'] as List?)?.map((e) => e.toString()).toList() ?? ['SDG 13', 'SDG 15'];
+    final eventDate = (c['event_date'] ?? 'Sabtu, 28 Mar 2026 • 07:30 WIB').toString();
+    final location = (c['location'] ?? 'Hutan Mangrove Ecomarine, Jakarta Utara').toString();
+    final targetVol = (c['target_volunteers'] as num?)?.toInt() ?? 30;
+    final regVol = (c['registered_volunteers'] as num?)?.toInt() ?? 15;
+
     return GestureDetector(
       onTap: () => Navigator.of(context).pushNamed('/detail-kegiatan-volunteer'),
       child: SectionCard(
@@ -383,7 +443,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
                   left: 10,
                   child: Row(
                     children: [
-                      _imgBadge('SDG 13 & 15', const Color(0xFF1E242B)),
+                      _imgBadge(tags.join(' & '), const Color(0xFF1E242B)),
                       const SizedBox(width: 6),
                       _imgBadge('Terverifikasi', const Color(0xFF356A3D)),
                     ],
@@ -398,13 +458,13 @@ class _BerandaScreenState extends State<BerandaScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Aksi Tanam 1.000 Mangrove & Bersih Pantai Muara',
+                  title,
                   style: raFont(14, FontWeight.w700, DesignTokens.textPrimary, height: 1.3),
                 ),
                 const SizedBox(height: 6),
                 Row(
                   children: [
-                    Text('Komunitas Hijau Lestari',
+                    Text(organizer,
                         style: raFont(11.5, FontWeight.w500, DesignTokens.textSecondary)),
                     const SizedBox(width: 4),
                     const Icon(Icons.verified, size: 13, color: Color(0xFF0284C7)),
@@ -416,7 +476,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
                     const Icon(Icons.calendar_today_outlined,
                         size: 13, color: DesignTokens.textSecondary),
                     const SizedBox(width: 6),
-                    Text('Sabtu, 28 Mar 2026 • 07:30 WIB',
+                    Text(eventDate,
                         style: raFont(11, FontWeight.w500, DesignTokens.textSecondary)),
                   ],
                 ),
@@ -426,7 +486,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
                     const Icon(Icons.location_on_outlined,
                         size: 13, color: DesignTokens.textSecondary),
                     const SizedBox(width: 6),
-                    Text('Hutan Mangrove Ecomarine, Jakarta Utara',
+                    Text(location,
                         style: raFont(11, FontWeight.w500, DesignTokens.textSecondary)),
                   ],
                 ),
@@ -434,7 +494,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Kuota Terisi 15 dari 30 relawan',
+                    Text('Kuota Terisi $regVol dari $targetVol relawan',
                         style: raFont(11, FontWeight.w600, const Color(0xFF356A3D))),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
