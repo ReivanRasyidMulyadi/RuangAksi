@@ -1,6 +1,8 @@
 /// <code-connect file="Figma" node-id="2601-2967" />
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../design_tokens.dart';
+import '../services/supabase_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class AksiSayaTabVolunteerScreen extends StatefulWidget {
@@ -15,6 +17,23 @@ class _AksiSayaTabVolunteerScreenState
     extends State<AksiSayaTabVolunteerScreen> {
   int _filterIdx = 0;
   final _filters = const ['Semua', 'Diterima (1)', 'Menunggu (1)', 'Ditolak (1)'];
+  List<Map<String, dynamic>> _regs = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final rows = await SupabaseService.fetchVolunteerRegistrations();
+    if (mounted) setState(() => _regs = rows);
+  }
+
+  Future<void> _openWhatsAppGroup() async {
+    final uri = Uri.parse('https://chat.whatsapp.com/');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,18 +41,28 @@ class _AksiSayaTabVolunteerScreenState
       backgroundColor: DesignTokens.background,
       bottomNavigationBar: const RuangAksiBottomNav(currentIndex: 1),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              _buildTopHeader(),
-              const SizedBox(height: 14),
-              _buildTabSwitcher(context),
-              const SizedBox(height: 12),
-              _buildFilters(),
-              const SizedBox(height: 14),
-              _buildAcceptedCard(),
-            ],
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                _buildTopHeader(),
+                const SizedBox(height: 14),
+                _buildTabSwitcher(context),
+                const SizedBox(height: 12),
+                _buildFilters(),
+                const SizedBox(height: 14),
+                if (_regs.isEmpty)
+                  _buildAcceptedCard(const {})
+                else
+                  ..._regs.map((r) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _buildAcceptedCard(r),
+                      )),
+              ],
+            ),
           ),
         ),
       ),
@@ -149,7 +178,8 @@ class _AksiSayaTabVolunteerScreenState
     );
   }
 
-  Widget _buildAcceptedCard() {
+  Widget _buildAcceptedCard(Map<String, dynamic> r) {
+    final status = r['status']?.toString() ?? 'accepted';
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -158,13 +188,17 @@ class _AksiSayaTabVolunteerScreenState
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _chip('SDG 13: Iklim', const Color(0xFFFFF4E5), const Color(0xFFB45309)),
-              _chip('Diterima', const Color(0xFFECFDF3), const Color(0xFF356A3D)),
+              _chip(
+                status == 'pending' ? 'Menunggu Konfirmasi' : 'Diterima',
+                status == 'pending' ? const Color(0xFFE0F2FE) : const Color(0xFFECFDF3),
+                status == 'pending' ? const Color(0xFF0369A1) : const Color(0xFF356A3D),
+              ),
             ],
           ),
           const SizedBox(height: 10),
-          Text('Aksi Tanam 1.000 Mangrove & Bersih Pantai Muara',
+          Text(r['title']?.toString() ?? 'Aksi Tanam 1.000 Mangrove & Bersih Pantai Muara',
               style: raFont(13.5, FontWeight.w700, DesignTokens.textPrimary)),
-          Text('Komunitas Hijau Lestari',
+          Text(r['organizer']?.toString() ?? 'Komunitas Hijau Lestari',
               style: raFont(11, FontWeight.w500, DesignTokens.textSecondary)),
           const SizedBox(height: 10),
           Container(
@@ -181,13 +215,14 @@ class _AksiSayaTabVolunteerScreenState
                   children: [
                     Text('Penugasan:',
                         style: raFont(11, FontWeight.w500, DesignTokens.textSecondary)),
-                    _chip('Divisi Logistik', const Color(0xFFECFDF3), const Color(0xFF356A3D)),
+                    _chip(r['division']?.toString() ?? 'Divisi Logistik',
+                        const Color(0xFFECFDF3), const Color(0xFF356A3D)),
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text('Minggu, 18 Mei 2025 • 07.30 - 13.00 WIB',
+                Text(r['schedule']?.toString() ?? 'Minggu, 18 Mei 2025 • 07.30 - 13.00 WIB',
                     style: raFont(11, FontWeight.w500, DesignTokens.textPrimary)),
-                Text('Kawasan Ekowisata Mangrove PIK, Jakarta Utara',
+                Text(r['location']?.toString() ?? 'Kawasan Ekowisata Mangrove PIK, Jakarta Utara',
                     style: raFont(11, FontWeight.w400, DesignTokens.textSecondary)),
               ],
             ),
@@ -197,7 +232,7 @@ class _AksiSayaTabVolunteerScreenState
             width: double.infinity,
             height: 42,
             child: ElevatedButton.icon(
-              onPressed: () {},
+              onPressed: _openWhatsAppGroup,
               icon: const Icon(Icons.chat_rounded, size: 16),
               label: Text('Gabung Grup WhatsApp Relawan',
                   style: raFont(12.5, FontWeight.w700, Colors.white)),

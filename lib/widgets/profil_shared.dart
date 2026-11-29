@@ -28,14 +28,19 @@ class ProfileUserCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const CircleAvatar(
+              CircleAvatar(
                 radius: 26,
-                backgroundColor: Color(0xFFECFDF3),
-                child: Text('NP',
-                    style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF356A3D))),
+                backgroundColor: const Color(0xFFECFDF3),
+                backgroundImage: DemoSession.avatarBytes != null
+                    ? MemoryImage(DemoSession.avatarBytes!)
+                    : null,
+                child: DemoSession.avatarBytes == null
+                    ? const Text('NP',
+                        style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF356A3D)))
+                    : null,
               ),
               const SizedBox(width: 12),
               Expanded(

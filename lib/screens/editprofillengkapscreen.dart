@@ -1,6 +1,8 @@
 /// <code-connect file="Figma" node-id="2601-3154" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/demo_session.dart';
+import '../services/supabase_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class EditProfilLengkapScreen extends StatefulWidget {
@@ -62,8 +64,19 @@ class _EditProfilLengkapScreenState extends State<EditProfilLengkapScreen> {
                 width: double.infinity,
                 height: 46,
                 child: ElevatedButton.icon(
-                  onPressed: () => Navigator.of(context)
-                      .pushReplacementNamed('/profil-setelah-disimpan'),
+                  onPressed: () async {
+                    await SupabaseService.updateProfile(
+                      fullName: _nameCtrl.text.trim(),
+                      whatsapp: '+62 ${_waCtrl.text.trim()}',
+                      domicile: 'Jakarta Utara, DKI Jakarta',
+                      bio: _bioCtrl.text.trim(),
+                      avatarBytes: _avatarPhoto?.bytes,
+                    );
+                    if (context.mounted) {
+                      Navigator.of(context)
+                          .pushReplacementNamed('/profil-setelah-disimpan');
+                    }
+                  },
                   icon: const Icon(Icons.save_outlined, size: 17),
                   label: Text('Simpan Perubahan',
                       style: raFont(13.5, FontWeight.w700, Colors.white)),

@@ -446,7 +446,13 @@ class _LoginScreenState extends State<LoginScreen> {
       width: double.infinity,
       height: 48,
       child: OutlinedButton(
-        onPressed: () {},
+        onPressed: () async {
+          final err = await SupabaseService.signInWithGoogle();
+          if (err != null && mounted) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(err)));
+          }
+        },
         style: OutlinedButton.styleFrom(
           backgroundColor: DesignTokens.inputBg,
           side: BorderSide.none,

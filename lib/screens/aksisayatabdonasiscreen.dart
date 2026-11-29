@@ -1,6 +1,7 @@
 /// <code-connect file="Figma" node-id="2601-2751" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/supabase_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class AksiSayaTabDonasiScreen extends StatefulWidget {
@@ -14,25 +15,86 @@ class AksiSayaTabDonasiScreen extends StatefulWidget {
 class _AksiSayaTabDonasiScreenState extends State<AksiSayaTabDonasiScreen> {
   int _filterIdx = 0;
   final _filters = const ['Semua', 'Donasi Dana', 'Donasi Barang', 'Menunggu'];
+  List<Map<String, dynamic>> _donations = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final rows = await SupabaseService.fetchDonations();
+    if (mounted) setState(() => _donations = rows);
+  }
+
+  void _showReceiptDialog(Map<String, dynamic> d) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('E-Kwitansi Donasi Resmi',
+            style: raFont(15, FontWeight.w700, DesignTokens.textPrimary)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('No. Ref: ${d['ref'] ?? 'RA-DN-98421'}',
+                style: raFont(12, FontWeight.w700, const Color(0xFF356A3D))),
+            const SizedBox(height: 6),
+            Text(d['title']?.toString() ?? 'Bantu Paket Sembako',
+                style: raFont(13, FontWeight.w600, DesignTokens.textPrimary)),
+            const SizedBox(height: 6),
+            Text('Nominal: Rp ${d['amount'] ?? 50000}',
+                style: raFont(12.5, FontWeight.w700, DesignTokens.textPrimary)),
+            Text('Status: ${d['status'] ?? 'verified'}',
+                style: raFont(11.5, FontWeight.w500, DesignTokens.textSecondary)),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final items = _donations.where((d) {
+      if (_filterIdx == 1) return d['donation_type'] == 'money';
+      if (_filterIdx == 2) return d['donation_type'] == 'goods';
+      if (_filterIdx == 3) return d['status'] == 'pending';
+      return true;
+    }).toList();
+
     return Scaffold(
       backgroundColor: DesignTokens.background,
       bottomNavigationBar: const RuangAksiBottomNav(currentIndex: 1),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              _buildTopHeader(),
-              const SizedBox(height: 14),
-              _buildTabSwitcher(context),
-              const SizedBox(height: 12),
-              _buildFilters(),
-              const SizedBox(height: 14),
-              _buildVerifiedDanaCard(),
-            ],
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                _buildTopHeader(),
+                const SizedBox(height: 14),
+                _buildTabSwitcher(context),
+                const SizedBox(height: 12),
+                _buildFilters(),
+                const SizedBox(height: 14),
+                if (items.isEmpty)
+                  _buildVerifiedDanaCard(const {})
+                else
+                  ...items.map((d) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _buildVerifiedDanaCard(d),
+                      )),
+              ],
+            ),
           ),
         ),
       ),
@@ -148,7 +210,10 @@ class _AksiSayaTabDonasiScreenState extends State<AksiSayaTabDonasiScreen> {
     );
   }
 
-  Widget _buildVerifiedDanaCard() {
+  Widget _buildVerifiedDanaCard(Map<String, dynamic> d) {
+    final isGoods = d['donation_type'] == 'goods';
+    final status = d['status']?.toString() ?? 'verified';
+    final amount = d['amount'] ?? 50000;
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -156,14 +221,22 @@ class _AksiSayaTabDonasiScreenState extends State<AksiSayaTabDonasiScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _chip('Donasi Dana', const Color(0xFFFFF4E5), const Color(0xFFB45309)),
-              _chip('Terverifikasi', const Color(0xFFECFDF3), const Color(0xFF356A3D)),
+              _chip(
+                isGoods ? 'Donasi Barang' : 'Donasi Dana',
+                const Color(0xFFFFF4E5),
+                const Color(0xFFB45309),
+              ),
+              _chip(
+                status == 'pending' ? 'Menunggu Konfirmasi' : 'Terverifikasi',
+                status == 'pending' ? const Color(0xFFE0F2FE) : const Color(0xFFECFDF3),
+                status == 'pending' ? const Color(0xFF0369A1) : const Color(0xFF356A3D),
+              ),
             ],
           ),
           const SizedBox(height: 10),
-          Text('Bantu Paket Sembako Keluarga Prasejahtera Pesisir',
+          Text(d['title']?.toString() ?? 'Bantu Paket Sembako Keluarga Prasejahtera Pesisir',
               style: raFont(13.5, FontWeight.w700, DesignTokens.textPrimary)),
-          Text('Yayasan Lentera Asa',
+          Text(d['organizer']?.toString() ?? 'Yayasan Lentera Asa',
               style: raFont(11, FontWeight.w500, DesignTokens.textSecondary)),
           const SizedBox(height: 10),
           Container(
@@ -178,10 +251,12 @@ class _AksiSayaTabDonasiScreenState extends State<AksiSayaTabDonasiScreen> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Nominal Donasi',
+                    Text(isGoods ? 'Barang' : 'Nominal Donasi',
                         style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
-                    Text('Rp 50.000',
-                        style: raFont(15, FontWeight.w700, const Color(0xFF356A3D))),
+                    Text(
+                      isGoods ? (d['items_summary']?.toString() ?? 'Paket Logistik') : 'Rp $amount',
+                      style: raFont(14, FontWeight.w700, const Color(0xFF356A3D)),
+                    ),
                   ],
                 ),
                 Column(
@@ -189,7 +264,7 @@ class _AksiSayaTabDonasiScreenState extends State<AksiSayaTabDonasiScreen> {
                   children: [
                     Text('Waktu Transaksi',
                         style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
-                    Text('18 Mei 2025 • 10:42 WIB',
+                    Text(d['time']?.toString() ?? '18 Mei 2025 • 10:42 WIB',
                         style: raFont(11, FontWeight.w600, DesignTokens.textPrimary)),
                   ],
                 ),
@@ -200,10 +275,10 @@ class _AksiSayaTabDonasiScreenState extends State<AksiSayaTabDonasiScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('No. Ref: RA-DN-98421',
+              Text('No. Ref: ${d['ref'] ?? 'RA-DN-98421'}',
                   style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
               OutlinedButton(
-                onPressed: () {},
+                onPressed: () => _showReceiptDialog(d),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFF0369A1),
                   side: const BorderSide(color: Color(0xFFBAE6FD)),

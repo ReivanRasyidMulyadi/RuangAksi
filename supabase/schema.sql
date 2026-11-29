@@ -134,3 +134,34 @@ create policy "Authenticated users can upload proofs" on storage.objects
   for insert with check (auth.role() = 'authenticated');
 create policy "Public can read public buckets" on storage.objects
   for select using (bucket_id in ('campaign-banners', 'transparency-reports'));
+
+-- Seed Data Awal (Opsional, aman dijalankan berulang)
+insert into public.campaigns (id, type, title, sdg_tags, target_amount, collected_amount, target_volunteers, location, event_date, description, status)
+values
+  (
+    '11111111-1111-1111-1111-111111111111',
+    'donation',
+    'Bantu Paket Sembako Keluarga Prasejahtera Pesisir',
+    array['SDG 1'],
+    10000000,
+    3500000,
+    0,
+    'Muara Gembong, Bekasi',
+    '14 Hari Lagi',
+    'Masyarakat nelayan pesisir Muara Gembong menghadapi masa paceklik akibat gelombang pasang tinggi.',
+    'active'
+  ),
+  (
+    '22222222-2222-2222-2222-222222222222',
+    'volunteer',
+    'Aksi Tanam 1.000 Mangrove & Bersih Pantai Muara',
+    array['SDG 13', 'SDG 15'],
+    0,
+    0,
+    30,
+    'Hutan Mangrove Ecomarine, Jakarta Utara',
+    'Sabtu, 28 Mar 2026 • 07:30 WIB',
+    'Penanaman 1.000 bibit mangrove Rhizophora mucronata bersama relawan.',
+    'active'
+  )
+on conflict (id) do nothing;

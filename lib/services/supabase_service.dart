@@ -106,6 +106,17 @@ class SupabaseService {
     String? proofUrl,
     bool isAnonymous = false,
   }) async {
+    DemoSession.localDonations.insert(0, {
+      'title': 'Bantu Paket Sembako Keluarga Prasejahtera Pesisir',
+      'organizer': 'Yayasan Lentera Asa',
+      'amount': amount,
+      'donation_type': donationType,
+      'delivery_method': deliveryMethod,
+      'items_summary': itemsSummary,
+      'status': 'pending',
+      'ref': 'RA-${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}',
+      'time': 'Baru saja',
+    });
     final client = _client;
     if (client == null || client.auth.currentUser == null) return;
     try {
@@ -127,6 +138,14 @@ class SupabaseService {
     required String whatsapp,
     required String motivation,
   }) async {
+    DemoSession.localRegistrations.insert(0, {
+      'title': 'Aksi Tanam 1.000 Mangrove & Bersih Pantai Muara',
+      'organizer': 'Komunitas Hijau Lestari',
+      'division': division,
+      'schedule': 'Minggu, 18 Mei 2025 • 07.30 - 13.00 WIB',
+      'location': 'Kawasan Ekowisata Mangrove PIK, Jakarta Utara',
+      'status': 'pending',
+    });
     final client = _client;
     if (client == null || client.auth.currentUser == null) return;
     try {
@@ -138,6 +157,77 @@ class SupabaseService {
         'status': 'pending',
       });
     } catch (_) {}
+  }
+
+  static Future<void> updateProfile({
+    required String fullName,
+    required String whatsapp,
+    required String domicile,
+    required String bio,
+    Uint8List? avatarBytes,
+  }) async {
+    DemoSession.current = DemoAccount(
+      name: fullName,
+      email: DemoSession.current.email,
+      phone: whatsapp,
+      role: DemoSession.current.role,
+      domicile: domicile,
+      bio: bio,
+    );
+    if (avatarBytes != null) DemoSession.avatarBytes = avatarBytes;
+    final client = _client;
+    if (client == null || client.auth.currentUser == null) return;
+    try {
+      await client.from('profiles').upsert({
+        'id': client.auth.currentUser!.id,
+        'full_name': fullName,
+        'email': DemoSession.current.email,
+        'whatsapp': whatsapp,
+        'domicile': domicile,
+        'bio': bio,
+      });
+    } catch (_) {}
+  }
+
+  static Future<String?> signInWithGoogle() async {
+    final client = _client;
+    if (client == null) return 'Supabase belum dikonfigurasi';
+    try {
+      await client.auth.signInWithOAuth(OAuthProvider.google);
+      return null;
+    } catch (e) {
+      return 'Login Google membutuhkan konfigurasi OAuth di Supabase Dashboard.';
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchDonations() async {
+    final client = _client;
+    if (client != null && client.auth.currentUser != null) {
+      try {
+        final rows = await client
+            .from('donations')
+            .select()
+            .eq('donor_id', client.auth.currentUser!.id)
+            .order('created_at', ascending: false);
+        if (rows.isNotEmpty) return List<Map<String, dynamic>>.from(rows);
+      } catch (_) {}
+    }
+    return DemoSession.localDonations;
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchVolunteerRegistrations() async {
+    final client = _client;
+    if (client != null && client.auth.currentUser != null) {
+      try {
+        final rows = await client
+            .from('volunteer_registrations')
+            .select()
+            .eq('user_id', client.auth.currentUser!.id)
+            .order('created_at', ascending: false);
+        if (rows.isNotEmpty) return List<Map<String, dynamic>>.from(rows);
+      } catch (_) {}
+    }
+    return DemoSession.localRegistrations;
   }
 
   static Future<void> submitCommunity({
