@@ -332,4 +332,20 @@ class SupabaseService {
     }
     return defaultCampaigns;
   }
+
+  static Future<String?> generateProposalDraft(String keywords) async {
+    final client = _client;
+    if (client == null) return null;
+    try {
+      final res = await client.functions.invoke(
+        'gemini-draft',
+        body: {'keywords': keywords},
+      );
+      final data = res.data;
+      if (data is Map && data['draft'] is String && (data['draft'] as String).isNotEmpty) {
+        return data['draft'] as String;
+      }
+    } catch (_) {}
+    return null;
+  }
 }

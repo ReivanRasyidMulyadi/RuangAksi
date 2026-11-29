@@ -1,6 +1,7 @@
 /// <code-connect file="Figma" node-id="2601-5600" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/supabase_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class BuatPengajuanAksiModalAsistensiGeminiAiScreen extends StatefulWidget {
@@ -18,18 +19,28 @@ class _BuatPengajuanAksiModalAsistensiGeminiAiScreenState
   final _draftCtrl = TextEditingController(
       text: 'Pesisir Jakarta menghadapi ancaman abrasi serius setiap harinya. Melalui Aksi Tanam 1.000 Mangrove Muara, kami mengundang 30 relawan peduli lingkungan untuk bersama-sama menanam bibit bakau, menahan ombak, dan menjaga ekosistem pesisir. Kami menyediakan peralatan tanam, konsumsi, serta e-sertifikat.');
   int _variantIndex = 0;
+  bool _isGenerating = false;
 
-  void _regenerateDraft() {
+  Future<void> _regenerateDraft() async {
+    if (_isGenerating) return;
+    setState(() => _isGenerating = true);
     final kw = _keywordsCtrl.text.trim();
     final topic = kw.isEmpty ? 'kegiatan sosial bersama komunitas' : kw;
+    final aiDraft = await SupabaseService.generateProposalDraft(topic);
     final variants = [
       'Pesisir Jakarta menghadapi ancaman abrasi serius setiap harinya. Melalui $topic, kami mengundang relawan peduli untuk berkolaborasi langsung di lapangan, menjaga ekosistem, dan memberi dampak nyata. Peralatan, konsumsi, dan e-sertifikat telah kami siapkan.',
       'Mari ambil bagian dalam gerakan nyata bersama RuangAksi! Fokus aksi kali ini: $topic. Setiap kontribusi tenaga dan waktu Anda akan langsung dirasakan oleh warga dan lingkungan sekitar. Daftarkan diri Anda sekarang dan ajak teman bergabung!',
       'Bersama kita bisa menciptakan perubahan berkelanjutan. Program ini mengangkat inisiatif: $topic. Seluruh kegiatan dilaksanakan secara transparan dengan pendampingan koordinator lapangan dan laporan dampak terverifikasi.',
     ];
+    if (!mounted) return;
     setState(() {
-      _variantIndex = (_variantIndex + 1) % variants.length;
-      _draftCtrl.text = variants[_variantIndex];
+      _isGenerating = false;
+      if (aiDraft != null) {
+        _draftCtrl.text = aiDraft;
+      } else {
+        _variantIndex = (_variantIndex + 1) % variants.length;
+        _draftCtrl.text = variants[_variantIndex];
+      }
     });
   }
 
@@ -102,9 +113,15 @@ class _BuatPengajuanAksiModalAsistensiGeminiAiScreenState
                   width: double.infinity,
                   height: 44,
                   child: ElevatedButton.icon(
-                    onPressed: _regenerateDraft,
-                    icon: const Icon(Icons.auto_awesome, size: 16),
-                    label: Text('Buat Draf Deskripsi',
+                    onPressed: _isGenerating ? null : _regenerateDraft,
+                    icon: _isGenerating
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Icon(Icons.auto_awesome, size: 16),
+                    label: Text(_isGenerating ? 'Menyusun Draf...' : 'Buat Draf Deskripsi',
                         style: raFont(13, FontWeight.w700, Colors.white)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF356A3D),
@@ -148,7 +165,7 @@ class _BuatPengajuanAksiModalAsistensiGeminiAiScreenState
                 Row(
                   children: [
                     OutlinedButton.icon(
-                      onPressed: _regenerateDraft,
+                      onPressed: _isGenerating ? null : _regenerateDraft,
                       icon: const Icon(Icons.refresh, size: 16),
                       label: const Text('Buat Ulang'),
                     ),
