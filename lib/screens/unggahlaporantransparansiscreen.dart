@@ -1,5 +1,7 @@
 /// <code-connect file="Figma" node-id="2601-6518" />
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../design_tokens.dart';
 import '../widgets/ruang_aksi_components.dart';
 
@@ -18,6 +20,15 @@ class _UnggahLaporanTransparansiScreenState
   final _descCtrl = TextEditingController(
       text: 'Sebanyak 1.000 bibit mangrove jenis Rhizophora berhasil ditanam bersama 30 relawan dan warga pesisir Muara. Dana sebesar Rp 15.000.000 telah disalurkan sepenuhnya untuk pengadaan bibit unggul, perlengkapan tanam, dan konsumsi.');
   final _dateCtrl = TextEditingController(text: '22 Jan 2025');
+  final List<Uint8List> _pickedPhotos = [];
+
+  Future<void> _pickPhoto() async {
+    final picker = ImagePicker();
+    final file = await picker.pickImage(source: ImageSource.gallery);
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
+    if (mounted) setState(() => _pickedPhotos.add(bytes));
+  }
 
   @override
   void dispose() {
@@ -132,27 +143,42 @@ class _UnggahLaporanTransparansiScreenState
                     children: [
                       Text('Dokumentasi Foto *',
                           style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
-                      Text('2/4 foto',
+                      Text('${_pickedPhotos.length}/4 foto',
                           style: raFont(11, FontWeight.w500, DesignTokens.textSecondary)),
                     ],
                   ),
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      _photoThumb(Icons.park_rounded),
-                      const SizedBox(width: 8),
-                      _photoThumb(Icons.groups_rounded),
-                      const SizedBox(width: 8),
+                      if (_pickedPhotos.isNotEmpty)
+                        ..._pickedPhotos.take(2).map((bytes) => Expanded(
+                              child: Container(
+                                height: 68,
+                                margin: const EdgeInsets.only(right: 8),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Image.memory(bytes, fit: BoxFit.cover),
+                                ),
+                              ),
+                            ))
+                      else ...[
+                        _photoThumb(Icons.park_rounded),
+                        const SizedBox(width: 8),
+                      ],
                       Expanded(
-                        child: Container(
-                          height: 68,
-                          decoration: BoxDecoration(
-                            color: DesignTokens.background,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFCBD5E1)),
+                        child: InkWell(
+                          onTap: _pickPhoto,
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            height: 68,
+                            decoration: BoxDecoration(
+                              color: DesignTokens.background,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: const Color(0xFFCBD5E1)),
+                            ),
+                            child: const Icon(Icons.add_a_photo_outlined,
+                                color: DesignTokens.textSecondary),
                           ),
-                          child: const Icon(Icons.add_a_photo_outlined,
-                              color: DesignTokens.textSecondary),
                         ),
                       ),
                     ],

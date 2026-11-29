@@ -103,4 +103,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Unggah Laporan Transparansi'), findsOneWidget);
   });
+
+  testWidgets('Beranda interactive search & empty state reset works',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.pump(const Duration(seconds: 2));
+    final nav = tester.state<NavigatorState>(find.byType(Navigator));
+    nav.pushReplacementNamed('/beranda');
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'xyz_tidak_ada');
+    await tester.pumpAndSettle();
+    expect(find.text('Belum ada aksi yang sesuai'), findsOneWidget);
+
+    await tester.tap(find.text('Reset Filter'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aksi Donasi Mendesak'), findsOneWidget);
+  });
 }

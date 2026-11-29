@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
 import '../services/demo_session.dart';
+import '../services/supabase_service.dart';
 import 'ruang_aksi_components.dart';
 
 class ProfileUserCard extends StatelessWidget {
@@ -181,10 +182,12 @@ class ProfilePreferencesSection extends StatelessWidget {
             title: Text('Keluar dari Akun',
                 style: raFont(13, FontWeight.w600, DesignTokens.error)),
             trailing: const Icon(Icons.chevron_right, size: 18, color: DesignTokens.error),
-            onTap: () {
-              DemoSession.logout();
-              Navigator.of(context)
-                  .pushReplacementNamed('/autentikasi-masuk-akun');
+            onTap: () async {
+              await SupabaseService.signOut();
+              if (context.mounted) {
+                Navigator.of(context)
+                    .pushReplacementNamed('/autentikasi-masuk-akun');
+              }
             },
           ),
         ],

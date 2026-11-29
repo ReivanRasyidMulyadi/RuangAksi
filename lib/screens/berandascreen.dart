@@ -13,6 +13,8 @@ class BerandaScreen extends StatefulWidget {
 class _BerandaScreenState extends State<BerandaScreen> {
   int _selectedTab = 0; // 0: Donasi, 1: Volunteer
   int _selectedSdg = 0;
+  final _searchCtrl = TextEditingController();
+  String _searchQuery = '';
 
   final _sdgFilters = const [
     'Semua',
@@ -21,7 +23,30 @@ class _BerandaScreenState extends State<BerandaScreen> {
   ];
 
   @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  bool get _matchesDonation {
+    if (_selectedSdg == 2) return false;
+    if (_searchQuery.isEmpty) return true;
+    const text = 'bantu paket sembako keluarga prasejahtera pesisir yayasan lentera asa';
+    return text.contains(_searchQuery.toLowerCase());
+  }
+
+  bool get _matchesVolunteer {
+    if (_selectedSdg == 1) return false;
+    if (_searchQuery.isEmpty) return true;
+    const text = 'aksi tanam 1.000 mangrove bersih pantai muara komunitas hijau lestari';
+    return text.contains(_searchQuery.toLowerCase());
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final showDonation = _matchesDonation && (_selectedTab == 0 || _selectedSdg != 0 || _searchQuery.isNotEmpty);
+    final showVolunteer = _matchesVolunteer && (_selectedTab == 1 || _selectedSdg == 0 || _selectedSdg == 2);
+
     return Scaffold(
       backgroundColor: DesignTokens.background,
       bottomNavigationBar: const RuangAksiBottomNav(currentIndex: 0),
@@ -38,18 +63,24 @@ class _BerandaScreenState extends State<BerandaScreen> {
               _buildCategoryToggle(),
               const SizedBox(height: 12),
               _buildSdgChips(),
-              const SizedBox(height: 20),
-              _buildSectionHeader('Aksi Donasi Mendesak', 'Prioritas', const Color(0xFFDC2626)),
-              const SizedBox(height: 10),
-              _buildUrgentDonationCard(context),
-              const SizedBox(height: 20),
-              _buildSectionHeader('Aksi Relawan Mendatang', 'Segera', const Color(0xFFD97706)),
-              const SizedBox(height: 10),
-              _buildUpcomingVolunteerCard(context),
-              const SizedBox(height: 20),
-              _buildInteractiveStatusHeader(),
-              const SizedBox(height: 10),
-              _buildEmptyStateCard(),
+              if (showDonation) ...[
+                const SizedBox(height: 20),
+                _buildSectionHeader('Aksi Donasi Mendesak', 'Prioritas', const Color(0xFFDC2626)),
+                const SizedBox(height: 10),
+                _buildUrgentDonationCard(context),
+              ],
+              if (showVolunteer) ...[
+                const SizedBox(height: 20),
+                _buildSectionHeader('Aksi Relawan Mendatang', 'Segera', const Color(0xFFD97706)),
+                const SizedBox(height: 10),
+                _buildUpcomingVolunteerCard(context),
+              ],
+              if (!showDonation && !showVolunteer) ...[
+                const SizedBox(height: 20),
+                _buildInteractiveStatusHeader(),
+                const SizedBox(height: 10),
+                _buildEmptyStateCard(),
+              ],
             ],
           ),
         ),
@@ -100,8 +131,27 @@ class _BerandaScreenState extends State<BerandaScreen> {
         children: [
           const Icon(Icons.search_rounded, size: 18, color: DesignTokens.textSecondary),
           const SizedBox(width: 8),
-          Text('Cari aksi sosial...',
-              style: raFont(13, FontWeight.w400, DesignTokens.textSecondary)),
+          Expanded(
+            child: TextField(
+              controller: _searchCtrl,
+              onChanged: (v) => setState(() => _searchQuery = v.trim()),
+              style: raFont(13, FontWeight.w500, DesignTokens.textPrimary),
+              decoration: InputDecoration(
+                hintText: 'Cari aksi sosial...',
+                hintStyle: raFont(13, FontWeight.w400, DesignTokens.textSecondary),
+                border: InputBorder.none,
+                isDense: true,
+              ),
+            ),
+          ),
+          if (_searchQuery.isNotEmpty)
+            GestureDetector(
+              onTap: () => setState(() {
+                _searchCtrl.clear();
+                _searchQuery = '';
+              }),
+              child: const Icon(Icons.close, size: 16, color: DesignTokens.textSecondary),
+            ),
         ],
       ),
     );
@@ -444,7 +494,11 @@ class _BerandaScreenState extends State<BerandaScreen> {
           ),
           const SizedBox(height: 12),
           ElevatedButton.icon(
-            onPressed: () => setState(() => _selectedSdg = 0),
+            onPressed: () => setState(() {
+              _selectedSdg = 0;
+              _searchCtrl.clear();
+              _searchQuery = '';
+            }),
             icon: const Icon(Icons.refresh_rounded, size: 15),
             label: Text('Reset Filter', style: raFont(12, FontWeight.w600, Colors.white)),
             style: ElevatedButton.styleFrom(

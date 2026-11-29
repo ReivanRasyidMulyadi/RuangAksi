@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../design_tokens.dart';
 import '../services/demo_session.dart';
+import '../services/supabase_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({Key? key}) : super(key: key);
@@ -19,8 +20,16 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   String? _errorMessage;
 
-  void _login() {
-    final ok = DemoSession.login(_emailController.text, _passwordController.text);
+  Future<void> _login() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+    final ok = await SupabaseService.signIn(
+      _emailController.text,
+      _passwordController.text,
+    );
+    if (!mounted) return;
     if (!ok) {
       setState(() {
         _isLoading = false;
@@ -28,18 +37,11 @@ class _LoginScreenState extends State<LoginScreen> {
       });
       return;
     }
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-    Future.delayed(const Duration(milliseconds: 500), () {
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-      final targetRoute = DemoSession.current.role == 'moderator'
-          ? '/dashboard-moderasi-tab-aksi'
-          : '/beranda';
-      Navigator.of(context).pushReplacementNamed(targetRoute);
-    });
+    setState(() => _isLoading = false);
+    final targetRoute = DemoSession.current.role == 'moderator'
+        ? '/dashboard-moderasi-tab-aksi'
+        : '/beranda';
+    Navigator.of(context).pushReplacementNamed(targetRoute);
   }
 
   @override

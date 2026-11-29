@@ -1,7 +1,10 @@
 /// <code-connect file="Figma" node-id="2601-1974" />
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import '../design_tokens.dart';
+import '../services/supabase_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DonasiDanaNominalPembayaranScreen extends StatefulWidget {
@@ -18,6 +21,21 @@ class _DonasiDanaNominalPembayaranScreenState
   final _customNominalCtrl = TextEditingController();
   bool _hambaAllah = true;
   bool _hasProof = true;
+  String _proofName = 'struk_transfer_bca_18k.jpg';
+  Uint8List? _proofBytes;
+
+  Future<void> _pickProofImage() async {
+    final picker = ImagePicker();
+    final file = await picker.pickImage(source: ImageSource.gallery);
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    setState(() {
+      _hasProof = true;
+      _proofName = file.name;
+      _proofBytes = bytes;
+    });
+  }
 
   final _nominals = const [10000, 25000, 50000, 100000];
 
@@ -46,7 +64,22 @@ class _DonasiDanaNominalPembayaranScreenState
         topLabel: 'Total Donasi',
         valueLabel: _formatRp(_selectedNominal),
         buttonText: 'Kirim Donasi',
-        onPressed: () {
+        onPressed: () async {
+          String? proofPath;
+          if (_proofBytes != null) {
+            proofPath = await SupabaseService.uploadFileBytes(
+              bucket: 'payment-proofs',
+              fileName: _proofName,
+              bytes: _proofBytes!,
+            );
+          }
+          await SupabaseService.submitDonation(
+            donationType: 'money',
+            amount: _selectedNominal,
+            proofUrl: proofPath ?? _proofName,
+            isAnonymous: _hambaAllah,
+          );
+          if (!context.mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Donasi dana berhasil dikirim!')),
           );
@@ -288,15 +321,18 @@ class _DonasiDanaNominalPembayaranScreenState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('struk_transfer_bca_18k.jpg',
+                        Text(_proofName,
                             style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
-                        Text('1.2 MB • Siap diupload',
+                        Text(_proofBytes != null ? 'Foto dipilih • Siap diupload' : '1.2 MB • Contoh siap diupload',
                             style: raFont(10.5, FontWeight.w500, const Color(0xFF356A3D))),
                       ],
                     ),
                   ),
                   IconButton(
-                    onPressed: () => setState(() => _hasProof = false),
+                    onPressed: () => setState(() {
+                      _hasProof = false;
+                      _proofBytes = null;
+                    }),
                     icon: const Icon(Icons.delete_outline, color: DesignTokens.error, size: 20),
                   ),
                 ],
@@ -304,7 +340,7 @@ class _DonasiDanaNominalPembayaranScreenState
             )
           else
             OutlinedButton.icon(
-              onPressed: () => setState(() => _hasProof = true),
+              onPressed: _pickProofImage,
               icon: const Icon(Icons.upload_file),
               label: const Text('Unggah Bukti Transfer'),
             ),
