@@ -1,6 +1,22 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import '../design_tokens.dart';
+
+class PickedPhoto {
+  final String name;
+  final Uint8List bytes;
+  const PickedPhoto({required this.name, required this.bytes});
+}
+
+Future<PickedPhoto?> pickPhotoFromGallery() async {
+  final picker = ImagePicker();
+  final file = await picker.pickImage(source: ImageSource.gallery);
+  if (file == null) return null;
+  final bytes = await file.readAsBytes();
+  return PickedPhoto(name: file.name, bytes: bytes);
+}
 
 TextStyle raFont(double size, FontWeight weight, Color color,
     {double? height, double? letterSpacing}) {

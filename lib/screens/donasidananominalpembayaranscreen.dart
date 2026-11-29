@@ -298,44 +298,56 @@ class _DonasiDanaNominalPembayaranScreenState
           ),
           const SizedBox(height: 10),
           if (_hasProof)
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFECFDF3),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFB7E4C7)),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF356A3D),
+            InkWell(
+              onTap: _pickProofImage,
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFECFDF3),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFB7E4C7)),
+                ),
+                child: Row(
+                  children: [
+                    ClipRRect(
                       borderRadius: BorderRadius.circular(8),
+                      child: _proofBytes != null
+                          ? Image.memory(_proofBytes!,
+                              width: 44, height: 44, fit: BoxFit.cover)
+                          : Container(
+                              width: 44,
+                              height: 44,
+                              color: const Color(0xFF356A3D),
+                              child: const Icon(Icons.receipt_long,
+                                  color: Colors.white, size: 20),
+                            ),
                     ),
-                    child: const Icon(Icons.receipt_long, color: Colors.white, size: 20),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(_proofName,
-                            style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
-                        Text(_proofBytes != null ? 'Foto dipilih • Siap diupload' : '1.2 MB • Contoh siap diupload',
-                            style: raFont(10.5, FontWeight.w500, const Color(0xFF356A3D))),
-                      ],
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(_proofName,
+                              style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
+                          Text(
+                              _proofBytes != null
+                                  ? 'Foto dipilih • Ketuk untuk ganti'
+                                  : 'Ketuk di sini untuk unggah foto asli',
+                              style: raFont(10.5, FontWeight.w500, const Color(0xFF356A3D))),
+                        ],
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    onPressed: () => setState(() {
-                      _hasProof = false;
-                      _proofBytes = null;
-                    }),
-                    icon: const Icon(Icons.delete_outline, color: DesignTokens.error, size: 20),
-                  ),
-                ],
+                    IconButton(
+                      onPressed: () => setState(() {
+                        _hasProof = false;
+                        _proofBytes = null;
+                      }),
+                      icon: const Icon(Icons.delete_outline,
+                          color: DesignTokens.error, size: 20),
+                    ),
+                  ],
+                ),
               ),
             )
           else

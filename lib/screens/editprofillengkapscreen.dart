@@ -19,6 +19,7 @@ class _EditProfilLengkapScreenState extends State<EditProfilLengkapScreen> {
   final _bioCtrl = TextEditingController(
       text: 'Aktif berkontribusi untuk pelestarian pesisir muara dan pendidikan adik-adik di daerah marjinal.');
   bool _isFemale = true;
+  PickedPhoto? _avatarPhoto;
   final Set<String> _selectedCategories = {
     'Lingkungan & SDG 13',
     'Pendidikan Anak Pesisir',
@@ -117,14 +118,35 @@ class _EditProfilLengkapScreenState extends State<EditProfilLengkapScreen> {
     return SectionCard(
       child: Column(
         children: [
-          const CircleAvatar(
-            radius: 36,
-            backgroundColor: Color(0xFFECFDF3),
-            child: Text('NP',
-                style: TextStyle(
-                    fontSize: 22, fontWeight: FontWeight.w700, color: Color(0xFF356A3D))),
+          GestureDetector(
+            onTap: () async {
+              final picked = await pickPhotoFromGallery();
+              if (picked != null && mounted) setState(() => _avatarPhoto = picked);
+            },
+            child: CircleAvatar(
+              radius: 36,
+              backgroundColor: const Color(0xFFECFDF3),
+              backgroundImage:
+                  _avatarPhoto != null ? MemoryImage(_avatarPhoto!.bytes) : null,
+              child: _avatarPhoto == null
+                  ? const Text('NP',
+                      style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF356A3D)))
+                  : null,
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
+          TextButton.icon(
+            onPressed: () async {
+              final picked = await pickPhotoFromGallery();
+              if (picked != null && mounted) setState(() => _avatarPhoto = picked);
+            },
+            icon: const Icon(Icons.camera_alt_outlined, size: 15),
+            label: Text('Ubah Foto Profil',
+                style: raFont(12, FontWeight.w600, const Color(0xFF356A3D))),
+          ),
           Text(
             'Gunakan foto asli dengan wajah jelas untuk memudahkan identifikasi saat bertugas di lapangan. (Maks. 5 MB, JPG/PNG)',
             textAlign: TextAlign.center,

@@ -22,6 +22,7 @@ class _DaftarkanKomunitasLangkah1ProfilScreenState
   final _mapsCtrl =
       TextEditingController(text: 'https://maps.app.goo.gl/7g8Y9x23L');
   final Set<String> _selectedCats = {'Lingkungan & SDG 13'};
+  PickedPhoto? _logoPhoto;
 
   @override
   void dispose() {
@@ -91,10 +92,15 @@ class _DaftarkanKomunitasLangkah1ProfilScreenState
                       children: [
                         Row(
                           children: [
-                            const CircleAvatar(
+                            CircleAvatar(
                               radius: 22,
-                              backgroundColor: Color(0xFFECFDF3),
-                              child: Icon(Icons.eco, color: Color(0xFF356A3D)),
+                              backgroundColor: const Color(0xFFECFDF3),
+                              backgroundImage: _logoPhoto != null
+                                  ? MemoryImage(_logoPhoto!.bytes)
+                                  : null,
+                              child: _logoPhoto == null
+                                  ? const Icon(Icons.eco, color: Color(0xFF356A3D))
+                                  : null,
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -103,13 +109,19 @@ class _DaftarkanKomunitasLangkah1ProfilScreenState
                                 children: [
                                   Text('Logo / Ikon Komunitas',
                                       style: raFont(12.5, FontWeight.w700, DesignTokens.textPrimary)),
-                                  Text('Format PNG, JPG maksimal 2 MB',
+                                  Text(
+                                      _logoPhoto?.name ?? 'Format PNG, JPG maksimal 2 MB',
                                       style: raFont(10.5, FontWeight.w400, DesignTokens.textSecondary)),
                                 ],
                               ),
                             ),
                             OutlinedButton.icon(
-                              onPressed: () {},
+                              onPressed: () async {
+                                final picked = await pickPhotoFromGallery();
+                                if (picked != null && mounted) {
+                                  setState(() => _logoPhoto = picked);
+                                }
+                              },
                               icon: const Icon(Icons.upload, size: 15),
                               label: const Text('Unggah'),
                             ),

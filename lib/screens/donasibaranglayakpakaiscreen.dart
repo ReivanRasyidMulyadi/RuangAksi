@@ -17,6 +17,14 @@ class _DonasiBarangLayakPakaiScreenState
   int _minyakQty = 6;
   bool _pakaianSelected = false;
   final _noteCtrl = TextEditingController();
+  final List<PickedPhoto> _photos = [];
+
+  Future<void> _addPhoto() async {
+    final picked = await pickPhotoFromGallery();
+    if (picked != null && mounted) {
+      setState(() => _photos.add(picked));
+    }
+  }
 
   @override
   void dispose() {
@@ -228,34 +236,49 @@ class _DonasiBarangLayakPakaiScreenState
             children: [
               Text('Foto Kondisi Barang',
                   style: raFont(13.5, FontWeight.w700, DesignTokens.textPrimary)),
-              Text('2/3 Terupload',
+              Text('${_photos.length}/3 Terupload',
                   style: raFont(11, FontWeight.w600, const Color(0xFF356A3D))),
             ],
           ),
           const SizedBox(height: 10),
           Row(
             children: [
-              _photoBox(Icons.inventory_2_rounded),
-              const SizedBox(width: 8),
-              _photoBox(Icons.local_grocery_store_rounded),
-              const SizedBox(width: 8),
+              if (_photos.isNotEmpty)
+                ..._photos.take(2).map((p) => Expanded(
+                      child: Container(
+                        height: 68,
+                        margin: const EdgeInsets.only(right: 8),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.memory(p.bytes, fit: BoxFit.cover),
+                        ),
+                      ),
+                    ))
+              else ...[
+                _photoBox(Icons.inventory_2_rounded),
+                const SizedBox(width: 8),
+              ],
               Expanded(
-                child: Container(
-                  height: 68,
-                  decoration: BoxDecoration(
-                    color: DesignTokens.background,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFCBD5E1)),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.add_a_photo_outlined,
-                          size: 18, color: DesignTokens.textSecondary),
-                      const SizedBox(height: 3),
-                      Text('Tambah Foto',
-                          style: raFont(10, FontWeight.w600, DesignTokens.textSecondary)),
-                    ],
+                child: InkWell(
+                  onTap: _addPhoto,
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    height: 68,
+                    decoration: BoxDecoration(
+                      color: DesignTokens.background,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.add_a_photo_outlined,
+                            size: 18, color: DesignTokens.textSecondary),
+                        const SizedBox(height: 3),
+                        Text('Tambah Foto',
+                            style: raFont(10, FontWeight.w600, DesignTokens.textSecondary)),
+                      ],
+                    ),
                   ),
                 ),
               ),
