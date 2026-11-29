@@ -198,7 +198,9 @@ class OnboardingTemplate extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: List.generate(3, (i) {
         final active = i == activeIndex;
-        return Container(
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
           margin: const EdgeInsets.symmetric(horizontal: 3),
           width: active ? 20 : 6,
           height: 6,

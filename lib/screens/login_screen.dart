@@ -395,8 +395,14 @@ class _LoginScreenState extends State<LoginScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (_isLoading) ...[
-              SvgPicture.asset('assets/icons/spinner.svg', width: 20, height: 20,
-                  colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn)),
+              const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  color: Colors.white,
+                ),
+              ),
               const SizedBox(width: 10),
             ],
             Text(_isLoading ? 'Masuk...' : 'Masuk',
