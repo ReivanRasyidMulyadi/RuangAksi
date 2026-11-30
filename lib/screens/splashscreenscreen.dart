@@ -2,6 +2,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../services/backend_service.dart';
 
 class SplashScreenScreen extends StatefulWidget {
   const SplashScreenScreen({super.key});
@@ -29,9 +30,12 @@ class _SplashScreenScreenState extends State<SplashScreenScreen>
     );
     _controller.forward();
 
-    Future.delayed(const Duration(seconds: 2), () {
+    Future.delayed(const Duration(seconds: 2), () async {
+      if (!mounted) return;
+      final savedRoute = await BackendService.restoreSessionRoute();
       if (mounted) {
-        Navigator.of(context).pushReplacementNamed('/onboarding-slide1');
+        Navigator.of(context)
+            .pushReplacementNamed(savedRoute ?? '/onboarding-slide1');
       }
     });
   }

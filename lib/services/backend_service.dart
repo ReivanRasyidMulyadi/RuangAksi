@@ -32,6 +32,39 @@ class BackendService {
     }
   }
 
+  static Future<String?> restoreSessionRoute() async {
+    final user = _auth?.currentUser;
+    if (user == null) return null;
+    String name = user.displayName ?? 'Pengguna RuangAksi';
+    String phone = user.phoneNumber ?? '-';
+    String role = await getCachedRole();
+    String domicile = 'Indonesia';
+    String bio = '';
+    try {
+      final doc = await _db?.collection('users').doc(user.uid).get();
+      final data = doc?.data();
+      if (data != null) {
+        name = (data['nama'] ?? name).toString();
+        phone = (data['no_wa'] ?? phone).toString();
+        role = (data['role'] ?? role).toString();
+        domicile = (data['domicile'] ?? domicile).toString();
+        bio = (data['bio'] ?? bio).toString();
+      }
+    } catch (_) {}
+    await _cacheRole(role);
+    DemoSession.current = DemoAccount(
+      name: name,
+      email: user.email ?? '',
+      phone: phone,
+      role: role,
+      domicile: domicile,
+      bio: bio,
+    );
+    return (role == 'admin' || role == 'moderator')
+        ? '/dashboard-moderasi-tab-aksi'
+        : '/beranda';
+  }
+
   static Future<bool> signIn(String email, String password) async {
     final auth = _auth;
     if (auth == null) return false;
