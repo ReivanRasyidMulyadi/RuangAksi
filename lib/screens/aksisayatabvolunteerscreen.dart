@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../design_tokens.dart';
 import '../services/backend_service.dart';
+import '../services/demo_session.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class AksiSayaTabVolunteerScreen extends StatefulWidget {
@@ -121,7 +122,7 @@ class _AksiSayaTabVolunteerScreenState
                     const Icon(Icons.favorite_border,
                         size: 15, color: DesignTokens.textSecondary),
                     const SizedBox(width: 6),
-                    Text('Donasi (3)',
+                    Text('Donasi (${DemoSession.localDonations.length})',
                         style: raFont(12.5, FontWeight.w600, DesignTokens.textSecondary)),
                   ],
                 ),
@@ -140,7 +141,8 @@ class _AksiSayaTabVolunteerScreenState
                 children: [
                   const Icon(Icons.groups_rounded, size: 16, color: Colors.white),
                   const SizedBox(width: 6),
-                  Text('Volunteer (3)', style: raFont(12.5, FontWeight.w700, Colors.white)),
+                  Text('Volunteer (${_regs.length})',
+                      style: raFont(12.5, FontWeight.w700, Colors.white)),
                 ],
               ),
             ),

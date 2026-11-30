@@ -104,11 +104,11 @@ class ProfileUserCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                _stat('12', 'Aksi Diikuti'),
+                _stat('${DemoSession.localRegistrations.length}', 'Aksi Diikuti'),
                 _divider(),
-                _stat('450K', 'Donasi (Rp)'),
+                _stat(_formatDonationTotal(), 'Donasi (Rp)'),
                 _divider(),
-                _stat('4', 'Sertifikat'),
+                _stat('0', 'Sertifikat'),
               ],
             ),
           ),
@@ -131,6 +131,15 @@ class ProfileUserCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _formatDonationTotal() {
+    final total = DemoSession.localDonations.fold<int>(
+      0,
+      (sum, d) => sum + ((d['amount'] as num?)?.toInt() ?? 0),
+    );
+    if (total >= 1000) return '${(total / 1000).round()}K';
+    return '$total';
   }
 
   Widget _stat(String val, String label) {

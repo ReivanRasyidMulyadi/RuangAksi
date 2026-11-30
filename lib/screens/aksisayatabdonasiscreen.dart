@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
 import '../services/backend_service.dart';
+import '../services/demo_session.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class AksiSayaTabDonasiScreen extends StatefulWidget {
@@ -154,7 +155,8 @@ class _AksiSayaTabDonasiScreenState extends State<AksiSayaTabDonasiScreen> {
                 children: [
                   const Icon(Icons.favorite_border, size: 15, color: Colors.white),
                   const SizedBox(width: 6),
-                  Text('Donasi (3)', style: raFont(12.5, FontWeight.w700, Colors.white)),
+                  Text('Donasi (${_donations.length})',
+                      style: raFont(12.5, FontWeight.w700, Colors.white)),
                 ],
               ),
             ),
@@ -170,7 +172,7 @@ class _AksiSayaTabDonasiScreenState extends State<AksiSayaTabDonasiScreen> {
                     const Icon(Icons.groups_outlined,
                         size: 16, color: DesignTokens.textSecondary),
                     const SizedBox(width: 6),
-                    Text('Volunteer (3)',
+                    Text('Volunteer (${DemoSession.localRegistrations.length})',
                         style: raFont(12.5, FontWeight.w600, DesignTokens.textSecondary)),
                   ],
                 ),

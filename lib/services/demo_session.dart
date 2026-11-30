@@ -19,21 +19,16 @@ class DemoAccount {
 }
 
 class DemoSession {
-  static const demoUser = DemoAccount(
-    name: 'Nadya Putri (Demo)',
-    email: 'demo@ruangaksi.id',
-    phone: '+62 812-9876-5432',
+  static const defaultGuest = DemoAccount(
+    name: 'Pengguna RuangAksi',
+    email: 'Belum masuk',
+    phone: '-',
     role: 'user',
+    domicile: 'Indonesia',
+    bio: '',
   );
 
-  static const demoModerator = DemoAccount(
-    name: 'Moderator RuangAksi (Demo)',
-    email: 'moderator@ruangaksi.id',
-    phone: '+62 811-0000-1234',
-    role: 'moderator',
-  );
-
-  static DemoAccount current = demoUser;
+  static DemoAccount current = defaultGuest;
   static Uint8List? avatarBytes;
 
   static final List<Map<String, dynamic>> localDonations = [];
@@ -79,29 +74,8 @@ class DemoSession {
     activeModerationId = null;
   }
 
-  static bool login(String email, String password) {
-    final normalized = email.trim().toLowerCase();
-    if (password != 'demo1234') return false;
-    if (normalized == demoUser.email) {
-      current = demoUser;
-      return true;
-    }
-    if (normalized == demoModerator.email) {
-      current = demoModerator;
-      return true;
-    }
-    return false;
-  }
-
-  static void loginAsDemoUser() {
-    current = demoUser;
-  }
-
-  static void loginAsDemoModerator() {
-    current = demoModerator;
-  }
-
   static void logout() {
-    current = demoUser;
+    current = defaultGuest;
+    avatarBytes = null;
   }
 }

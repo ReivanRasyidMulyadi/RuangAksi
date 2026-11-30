@@ -43,7 +43,7 @@ void main() {
     nav.pushReplacementNamed('/beranda');
     await tester.pumpAndSettle();
 
-    expect(find.text('Halo, Nadya 👋'), findsOneWidget);
+    expect(find.text('Halo, Pengguna 👋'), findsOneWidget);
     expect(find.text('Belum ada aksi yang sesuai'), findsOneWidget);
 
     nav.pushNamed('/detail-kampanye-donasi');
@@ -60,7 +60,7 @@ void main() {
     nav.pushReplacementNamed('/profil-komunitas-terverifikasi');
     await tester.pumpAndSettle();
 
-    expect(find.text('Nadya Putri (Demo)'), findsOneWidget);
+    expect(find.text('Pengguna RuangAksi'), findsOneWidget);
     expect(find.text('Komunitas Hijau Lestari'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Kelola Komunitas Saya →'));
@@ -69,7 +69,7 @@ void main() {
     expect(find.text('Operasional Komunitas'), findsOneWidget);
   });
 
-  testWidgets('Demo account login works for User and Moderator',
+  testWidgets('Portal Moderator dialog opens cleanly without demo buttons',
       (WidgetTester tester) async {
     await tester.pumpWidget(const MyApp());
     await tester.pump(const Duration(seconds: 2));
@@ -77,11 +77,11 @@ void main() {
     nav.pushReplacementNamed('/autentikasi-masuk-akun');
     await tester.pumpAndSettle();
 
-    expect(find.text('Akun Demo Siap Pakai'), findsOneWidget);
-    await tester.ensureVisible(find.text('Masuk User Demo'));
-    await tester.tap(find.text('Masuk User Demo'));
+    expect(find.text('Akun Demo Siap Pakai'), findsNothing);
+    await tester.ensureVisible(find.text('Portal Moderator'));
+    await tester.tap(find.text('Portal Moderator'));
     await tester.pumpAndSettle();
-    expect(find.text('Halo, Nadya 👋'), findsOneWidget);
+    expect(find.text('Email Moderator'), findsOneWidget);
   });
 
   testWidgets('Dashboard Moderasi & Unggah Laporan routes render cleanly',

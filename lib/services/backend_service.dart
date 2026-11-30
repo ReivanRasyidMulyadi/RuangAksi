@@ -17,10 +17,6 @@ class BackendService {
       _ready ? FirebaseFirestore.instance : null;
 
   static Future<bool> signIn(String email, String password) async {
-    final normalized = email.trim().toLowerCase();
-    if (DemoSession.login(normalized, password)) {
-      return true;
-    }
     final auth = _auth;
     if (auth == null) return false;
     try {

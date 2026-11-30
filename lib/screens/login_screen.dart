@@ -18,8 +18,8 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _emailController = TextEditingController(text: 'demo@ruangaksi.id');
-  final _passwordController = TextEditingController(text: 'demo1234');
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   late bool _isRegister = widget.initialRegister;
   bool _obscurePassword = true;
   bool _isLoading = false;
@@ -287,66 +287,6 @@ class _LoginScreenState extends State<LoginScreen> {
           _buildDivider(),
           const SizedBox(height: 8),
           _buildGoogleButton(),
-          const SizedBox(height: 12),
-          _buildDemoBanner(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDemoBanner() {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: const Color(0xFFECFDF3),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFB7E4C7)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Akun Demo Siap Pakai',
-              style: _font(11.5, FontWeight.w700, DesignTokens.primary)),
-          const SizedBox(height: 2),
-          Text('User: demo@ruangaksi.id • Pass: demo1234',
-              style: _font(10.5, FontWeight.w500, DesignTokens.textSecondary)),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () {
-                    DemoSession.loginAsDemoUser();
-                    Navigator.of(context).pushReplacementNamed('/beranda');
-                  },
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: DesignTokens.primary,
-                    side: const BorderSide(color: DesignTokens.primary),
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                  ),
-                  child: Text('Masuk User Demo',
-                      style: _font(11, FontWeight.w700, DesignTokens.primary)),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () {
-                    DemoSession.loginAsDemoModerator();
-                    Navigator.of(context)
-                        .pushReplacementNamed('/dashboard-moderasi-tab-aksi');
-                  },
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: DesignTokens.textLink,
-                    side: const BorderSide(color: DesignTokens.textLink),
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                  ),
-                  child: Text('Masuk Moderator',
-                      style: _font(11, FontWeight.w700, DesignTokens.textLink)),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
@@ -370,6 +310,8 @@ class _LoginScreenState extends State<LoginScreen> {
             controller: _emailController,
             style: _font(14, FontWeight.w600, DesignTokens.textPrimary),
             decoration: InputDecoration(
+              hintText: 'contoh@email.com',
+              hintStyle: _font(13.5, FontWeight.w400, DesignTokens.textSecondary),
               filled: true,
               fillColor: DesignTokens.inputBg,
               border: OutlineInputBorder(
@@ -404,6 +346,8 @@ class _LoginScreenState extends State<LoginScreen> {
             obscureText: _obscurePassword,
             style: _font(14, FontWeight.w600, DesignTokens.textPrimary),
             decoration: InputDecoration(
+              hintText: 'Masukkan kata sandi',
+              hintStyle: _font(13.5, FontWeight.w400, DesignTokens.textSecondary),
               filled: true,
               fillColor: hasError ? DesignTokens.errorBgLight : DesignTokens.inputBg,
               border: OutlineInputBorder(
@@ -565,7 +509,99 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 6),
         Text('Gotong Royong Digital • v2.4.0',
             style: _font(11, FontWeight.w500, DesignTokens.textSecondary.withOpacity(0.7))),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          onPressed: _showModeratorPortalDialog,
+          icon: const Icon(Icons.admin_panel_settings_outlined, size: 15),
+          label: Text('Portal Moderator',
+              style: _font(11.5, FontWeight.w600, DesignTokens.textSecondary)),
+        ),
       ],
+    );
+  }
+
+  void _showModeratorPortalDialog() {
+    final emailCtrl = TextEditingController();
+    final passCtrl = TextEditingController();
+    final codeCtrl = TextEditingController();
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Portal Moderator',
+            style: _font(15, FontWeight.w700, DesignTokens.textPrimary)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Masuk dengan akun Firebase ber-role moderator atau masukkan kode akses moderator.',
+              style: _font(11.5, FontWeight.w400, DesignTokens.textSecondary),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: emailCtrl,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(
+                labelText: 'Email Moderator',
+                hintText: 'moderator@ruangaksi.id',
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: passCtrl,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Kata Sandi'),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: codeCtrl,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'Kode Akses (Opsional)',
+                hintText: 'Kosongkan jika role sudah diset di Firestore',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              if (!FormValidator.validate(ctx, [
+                FormValidator.email(emailCtrl.text),
+                FormValidator.requiredText(passCtrl.text, 'Kata sandi', minLength: 6),
+              ])) {
+                return;
+              }
+              final ok = await BackendService.signIn(emailCtrl.text, passCtrl.text);
+              if (!ctx.mounted) return;
+              if (!ok) {
+                FormValidator.validate(ctx, ['Email atau kata sandi moderator salah']);
+                return;
+              }
+              final isMod = DemoSession.current.role == 'moderator' ||
+                  codeCtrl.text.trim() == 'RA-MOD-2025';
+              if (!isMod) {
+                FormValidator.validate(
+                    ctx, ['Akun ini tidak memiliki akses moderator']);
+                return;
+              }
+              Navigator.of(ctx).pop();
+              if (mounted) {
+                Navigator.of(context)
+                    .pushReplacementNamed('/dashboard-moderasi-tab-aksi');
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: DesignTokens.primary,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Masuk Moderator'),
+          ),
+        ],
+      ),
     );
   }
 }
