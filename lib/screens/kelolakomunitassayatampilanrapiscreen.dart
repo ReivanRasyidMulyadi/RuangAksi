@@ -14,7 +14,7 @@ class KelolaKomunitasSayaTampilanRapiScreen extends StatefulWidget {
 class _KelolaKomunitasSayaTampilanRapiScreenState
     extends State<KelolaKomunitasSayaTampilanRapiScreen> {
   int _filterIdx = 0;
-  final _filters = const ['Semua (4)', 'Aktif (2)', 'Menunggu (1)', 'Perlu Revisi'];
+  final _filters = const ['Semua', 'Aktif', 'Menunggu', 'Perlu Revisi'];
 
   @override
   Widget build(BuildContext context) {
@@ -99,7 +99,17 @@ class _KelolaKomunitasSayaTampilanRapiScreenState
               ),
             ),
             const SizedBox(height: 12),
-            _buildActiveActionCard(context),
+            SectionCard(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Center(
+                  child: Text(
+                    'Belum ada aksi komunitas terdaftar.',
+                    style: raFont(12.5, FontWeight.w500, DesignTokens.textSecondary),
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),

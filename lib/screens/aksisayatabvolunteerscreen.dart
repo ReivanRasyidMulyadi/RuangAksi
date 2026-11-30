@@ -16,7 +16,7 @@ class AksiSayaTabVolunteerScreen extends StatefulWidget {
 class _AksiSayaTabVolunteerScreenState
     extends State<AksiSayaTabVolunteerScreen> {
   int _filterIdx = 0;
-  final _filters = const ['Semua', 'Diterima (1)', 'Menunggu (1)', 'Ditolak (1)'];
+  final _filters = const ['Semua', 'Diterima', 'Menunggu', 'Ditolak'];
   List<Map<String, dynamic>> _regs = [];
 
   @override
@@ -55,7 +55,17 @@ class _AksiSayaTabVolunteerScreenState
                 _buildFilters(),
                 const SizedBox(height: 14),
                 if (_regs.isEmpty)
-                  _buildAcceptedCard(const {})
+                  SectionCard(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 28),
+                      child: Center(
+                        child: Text(
+                          'Belum ada pendaftaran relawan.',
+                          style: raFont(13, FontWeight.w600, DesignTokens.textSecondary),
+                        ),
+                      ),
+                    ),
+                  )
                 else
                   ..._regs.map((r) => Padding(
                         padding: const EdgeInsets.only(bottom: 12),

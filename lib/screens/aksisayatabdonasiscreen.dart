@@ -87,7 +87,17 @@ class _AksiSayaTabDonasiScreenState extends State<AksiSayaTabDonasiScreen> {
                 _buildFilters(),
                 const SizedBox(height: 14),
                 if (items.isEmpty)
-                  _buildVerifiedDanaCard(const {})
+                  SectionCard(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 28),
+                      child: Center(
+                        child: Text(
+                          'Belum ada riwayat donasi.',
+                          style: raFont(13, FontWeight.w600, DesignTokens.textSecondary),
+                        ),
+                      ),
+                    ),
+                  )
                 else
                   ...items.map((d) => Padding(
                         padding: const EdgeInsets.only(bottom: 12),

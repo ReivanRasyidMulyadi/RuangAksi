@@ -108,8 +108,6 @@ class _BerandaScreenState extends State<BerandaScreen> {
                 ],
                 if (!showDonation && !showVolunteer) ...[
                   const SizedBox(height: 20),
-                  _buildInteractiveStatusHeader(),
-                  const SizedBox(height: 10),
                   _buildEmptyStateCard(),
                 ],
               ],

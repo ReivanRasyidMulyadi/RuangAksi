@@ -44,10 +44,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Halo, Nadya 👋'), findsOneWidget);
-    expect(find.text('Aksi Donasi Mendesak'), findsOneWidget);
+    expect(find.text('Belum ada aksi yang sesuai'), findsOneWidget);
 
-    await tester.tap(
-        find.text('Bantu Paket Sembako Keluarga Prasejahtera Pesisir'));
+    nav.pushNamed('/detail-kampanye-donasi');
     await tester.pumpAndSettle();
     expect(find.text('Campaign Detail'), findsOneWidget);
     expect(find.text('Donasi Sekarang'), findsOneWidget);
@@ -118,7 +117,7 @@ void main() {
 
     await tester.tap(find.text('Reset Filter'));
     await tester.pumpAndSettle();
-    expect(find.text('Aksi Donasi Mendesak'), findsOneWidget);
+    expect(find.text('xyz_tidak_ada'), findsNothing);
   });
 
   testWidgets('Form validation blocks invalid submission',

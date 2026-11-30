@@ -15,7 +15,7 @@ class KelolaKontribusiTabDonasiBarangScreen extends StatefulWidget {
 class _KelolaKontribusiTabDonasiBarangScreenState
     extends State<KelolaKontribusiTabDonasiBarangScreen> {
   int _filterIdx = 0;
-  final _filters = const ['Semua (4)', 'Menunggu Verifikasi (3)', 'Diterima (1)'];
+  final _filters = const ['Semua', 'Menunggu Verifikasi', 'Diterima'];
 
   @override
   Widget build(BuildContext context) {
@@ -54,15 +54,16 @@ class _KelolaKontribusiTabDonasiBarangScreenState
               ),
             ),
             const SizedBox(height: 12),
-            _donorGoodsCard(
-              initials: 'RA',
-              name: 'Rian Ardiansyah',
-              time: 'Hari ini, 10:15 WIB',
-              method: 'Drop-off Posko',
-              methodColor: const Color(0xFF0369A1),
-              itemTitle: '3 Dus Buku Pelajaran SMP',
-              itemDesc: '45 Buku Pelajaran & Ensiklopedia • 1 Set Alat Tulis Sekolah • Kondisi Sangat Baik (85-90%)',
-              note: 'Dititipkan di Posko Menteng - Diterima Relawan jaga',
+            SectionCard(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24),
+                child: Center(
+                  child: Text(
+                    'Belum ada donasi barang masuk.',
+                    style: raFont(12.5, FontWeight.w500, DesignTokens.textSecondary),
+                  ),
+                ),
+              ),
             ),
           ],
         ),

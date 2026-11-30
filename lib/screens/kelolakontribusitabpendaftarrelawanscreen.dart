@@ -36,7 +36,7 @@ class KelolaKontribusiTabPendaftarRelawanScreen extends StatelessWidget {
                     child: Container(
                       height: 38,
                       alignment: Alignment.center,
-                      child: Text('Donasi Barang (4)',
+                      child: Text('Donasi Barang',
                           style: raFont(12.5, FontWeight.w600, DesignTokens.textSecondary)),
                     ),
                   ),
@@ -49,7 +49,7 @@ class KelolaKontribusiTabPendaftarRelawanScreen extends StatelessWidget {
                           bottom: BorderSide(color: Color(0xFF356A3D), width: 2.5)),
                     ),
                     alignment: Alignment.center,
-                    child: Text('Pendaftar Relawan (18)',
+                    child: Text('Pendaftar Relawan',
                         style: raFont(12.5, FontWeight.w700, const Color(0xFF356A3D))),
                   ),
                 ),
@@ -65,7 +65,7 @@ class KelolaKontribusiTabPendaftarRelawanScreen extends StatelessWidget {
                     children: [
                       Text('Progres Kuota Relawan',
                           style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
-                      Text('18 / 30 Diterima',
+                      Text('0 / 30 Diterima',
                           style: raFont(12, FontWeight.w700, const Color(0xFF356A3D))),
                     ],
                   ),
@@ -73,7 +73,7 @@ class KelolaKontribusiTabPendaftarRelawanScreen extends StatelessWidget {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(999),
                     child: const LinearProgressIndicator(
-                      value: 0.6,
+                      value: 0.0,
                       minHeight: 7,
                       backgroundColor: Color(0xFFE5E7EB),
                       color: Color(0xFF356A3D),
@@ -83,14 +83,16 @@ class KelolaKontribusiTabPendaftarRelawanScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            _applicantCard(
-              context,
-              name: 'Farhan Maulana',
-              time: '15 menit lalu',
-              phone: '+62 812-3456-7890',
-              division: 'Divisi: Penanaman Mangrove',
-              motivation:
-                  '"Saya mahasiswa Biologi Kelautan yang aktif di konservasi pesisir dan siap berkontribusi langsung menanam bakau bersama komunitas."',
+            SectionCard(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24),
+                child: Center(
+                  child: Text(
+                    'Belum ada pendaftar relawan.',
+                    style: raFont(12.5, FontWeight.w500, DesignTokens.textSecondary),
+                  ),
+                ),
+              ),
             ),
           ],
         ),
