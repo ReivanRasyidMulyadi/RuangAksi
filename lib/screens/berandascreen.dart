@@ -314,7 +314,11 @@ class _BerandaScreenState extends State<BerandaScreen> {
           child: Text(badge, style: raFont(10, FontWeight.w700, badgeColor)),
         ),
         const Spacer(),
-        Text('Lihat Semua', style: raFont(12, FontWeight.w600, const Color(0xFF356A3D))),
+        GestureDetector(
+          onTap: () => _saveSdgPref(0),
+          child: Text('Lihat Semua',
+              style: raFont(12, FontWeight.w600, const Color(0xFF356A3D))),
+        ),
       ],
     );
   }
@@ -330,17 +334,23 @@ class _BerandaScreenState extends State<BerandaScreen> {
   }
 
   Widget _buildUrgentDonationCard(BuildContext context, Map<String, dynamic> c) {
-    final title = (c['title'] ?? 'Bantu Paket Sembako Keluarga Prasejahtera Pesisir').toString();
-    final organizer = (c['organizer'] ?? 'Yayasan Lentera Asa').toString();
-    final tags = (c['sdg_tags'] as List?)?.map((e) => e.toString()).toList() ?? ['SDG 1'];
-    final collected = (c['collected_amount'] as num?)?.toInt() ?? 3500000;
-    final target = (c['target_amount'] as num?)?.toInt() ?? 10000000;
+    final title = (c['title'] ?? c['judul'] ?? '-').toString();
+    final organizer = (c['organizer'] ?? c['nama_komunitas'] ?? '-').toString();
+    final tags = ((c['sdg_tags'] ?? c['kategori_sdg']) as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        [];
+    final collected = ((c['collected_amount'] ?? c['dana_terkumpul']) as num?)?.toInt() ?? 0;
+    final target = ((c['target_amount'] ?? c['target_dana']) as num?)?.toInt() ?? 0;
     final progress = target > 0 ? (collected / target).clamp(0.0, 1.0) : 0.0;
     final pct = (progress * 100).round();
-    final eventDate = (c['event_date'] ?? '14 Hari Lagi').toString();
+    final eventDate = (c['event_date'] ?? c['tanggal_kegiatan'] ?? 'Aktif').toString();
 
     return GestureDetector(
-      onTap: () => Navigator.of(context).pushNamed('/detail-kampanye-donasi'),
+      onTap: () {
+        DemoSession.activeCampaign = c;
+        Navigator.of(context).pushNamed('/detail-kampanye-donasi', arguments: c);
+      },
       child: SectionCard(
         padding: EdgeInsets.zero,
         child: Column(
@@ -436,16 +446,22 @@ class _BerandaScreenState extends State<BerandaScreen> {
   }
 
   Widget _buildUpcomingVolunteerCard(BuildContext context, Map<String, dynamic> c) {
-    final title = (c['title'] ?? 'Aksi Tanam 1.000 Mangrove & Bersih Pantai Muara').toString();
-    final organizer = (c['organizer'] ?? 'Komunitas Hijau Lestari').toString();
-    final tags = (c['sdg_tags'] as List?)?.map((e) => e.toString()).toList() ?? ['SDG 13', 'SDG 15'];
-    final eventDate = (c['event_date'] ?? 'Sabtu, 28 Mar 2026 • 07:30 WIB').toString();
-    final location = (c['location'] ?? 'Hutan Mangrove Ecomarine, Jakarta Utara').toString();
-    final targetVol = (c['target_volunteers'] as num?)?.toInt() ?? 30;
-    final regVol = (c['registered_volunteers'] as num?)?.toInt() ?? 15;
+    final title = (c['title'] ?? c['judul'] ?? '-').toString();
+    final organizer = (c['organizer'] ?? c['nama_komunitas'] ?? '-').toString();
+    final tags = ((c['sdg_tags'] ?? c['kategori_sdg']) as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        [];
+    final eventDate = (c['event_date'] ?? c['tanggal_kegiatan'] ?? 'Segera').toString();
+    final location = (c['location'] ?? c['lokasi_kegiatan'] ?? '-').toString();
+    final targetVol = ((c['target_volunteers'] ?? c['kuota_maksimal']) as num?)?.toInt() ?? 0;
+    final regVol = ((c['registered_volunteers'] ?? c['jumlah_terdaftar']) as num?)?.toInt() ?? 0;
 
     return GestureDetector(
-      onTap: () => Navigator.of(context).pushNamed('/detail-kegiatan-volunteer'),
+      onTap: () {
+        DemoSession.activeCampaign = c;
+        Navigator.of(context).pushNamed('/detail-kegiatan-volunteer', arguments: c);
+      },
       child: SectionCard(
         padding: EdgeInsets.zero,
       child: Column(

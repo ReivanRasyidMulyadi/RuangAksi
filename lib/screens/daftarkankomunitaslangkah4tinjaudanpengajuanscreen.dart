@@ -59,6 +59,8 @@ class _DaftarkanKomunitasLangkah4TinjauDanPengajuanScreenState
                               bankName: draft['bankName'] ?? '-',
                               bankAccount: draft['bankAccount'] ?? '-',
                               bankOwner: draft['bankOwner'] ?? '-',
+                              ocrName: draft['ocrName'] ?? '',
+                              ocrMatch: draft['ocrMatch'] == 'true',
                             );
                             if (context.mounted) {
                               Navigator.of(context).pushReplacementNamed(

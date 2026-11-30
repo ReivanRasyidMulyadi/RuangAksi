@@ -1,6 +1,7 @@
 /// <code-connect file="Figma" node-id="2601-3367" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/demo_session.dart';
 import '../widgets/profil_shared.dart';
 import '../widgets/ruang_aksi_components.dart';
 
@@ -9,6 +10,9 @@ class ProfilSetelahDisimpanScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final user = DemoSession.current;
+    final hasCommunity = DemoSession.myCommunity != null;
+
     return Scaffold(
       backgroundColor: DesignTokens.background,
       bottomNavigationBar: const RuangAksiBottomNav(currentIndex: 2),
@@ -50,9 +54,9 @@ class ProfilSetelahDisimpanScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             ProfileUserCard(
-              location: 'Jakarta Utara, DKI Jakarta',
-              bio: 'Aktif berkontribusi untuk pelestarian pesisir muara dan pendidikan adik-adik di daerah marjinal.',
-              tags: const ['Lingkungan & SDG 13', 'Pendidikan Anak Pesisir'],
+              location: user.domicile,
+              bio: user.bio,
+              tags: user.interests,
               onEdit: () => Navigator.of(context).pushNamed('/edit-profil-lengkap'),
             ),
             const SizedBox(height: 14),
@@ -67,11 +71,19 @@ class ProfilSetelahDisimpanScreen extends StatelessWidget {
                     width: double.infinity,
                     height: 44,
                     child: ElevatedButton.icon(
-                      onPressed: () => Navigator.of(context)
-                          .pushNamed('/daftarkan-komunitas-langkah1-profil'),
-                      icon: const Icon(Icons.add_circle_outline, size: 17),
-                      label: Text('Daftarkan Komunitas',
-                          style: raFont(13, FontWeight.w700, Colors.white)),
+                      onPressed: () => Navigator.of(context).pushNamed(
+                        hasCommunity
+                            ? '/profil-komunitas-terverifikasi'
+                            : '/daftarkan-komunitas-langkah1-profil',
+                      ),
+                      icon: Icon(
+                        hasCommunity ? Icons.groups_outlined : Icons.add_circle_outline,
+                        size: 17,
+                      ),
+                      label: Text(
+                        hasCommunity ? 'Kelola Komunitas Saya' : 'Daftarkan Komunitas',
+                        style: raFont(13, FontWeight.w700, Colors.white),
+                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF356A3D),
                         foregroundColor: Colors.white,

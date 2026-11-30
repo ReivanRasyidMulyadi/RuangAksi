@@ -1,4 +1,6 @@
 /// <code-connect file="Figma" node-id="2601-7763" />
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
 import '../services/demo_session.dart';
@@ -23,8 +25,45 @@ class _ValidasiBuktiTransferScreenState
     super.dispose();
   }
 
+  String _formatRp(int amount) {
+    final s = amount.toString();
+    final buf = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
+      buf.write(s[i]);
+    }
+    return 'Rp $buf';
+  }
+
+  Uint8List? _decodeProof(String? url) {
+    if (url == null || !url.startsWith('data:image/')) return null;
+    final comma = url.indexOf(',');
+    if (comma < 0) return null;
+    try {
+      return base64Decode(url.substring(comma + 1));
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final args = ModalRoute.of(context)?.settings.arguments;
+    final Map<String, dynamic> item = args is Map<String, dynamic>
+        ? args
+        : (DemoSession.activeModerationItem ?? {});
+
+    final trxId = (item['id'] ?? item['donation_id'] ?? DemoSession.activeModerationId ?? '').toString();
+    final actionId = (item['action_id'] ?? '').toString();
+    final donor = (item['donor'] ?? 'Donatur').toString();
+    final time = (item['time'] ?? '-').toString();
+    final program = (item['program'] ?? item['judul_kampanye'] ?? 'Kampanye Donasi').toString();
+    final organizer = (item['organizer'] ?? '-').toString();
+    final method =
+        (item['method'] ?? item['metode_penyerahan_barang'] ?? 'Transfer Manual').toString();
+    final nominal = ((item['nominal'] ?? (item['amount'] is num ? item['amount'] : 0)) as num).toInt();
+    final proofBytes = _decodeProof(item['bukti_url']?.toString());
+
     return Scaffold(
       backgroundColor: DesignTokens.background,
       appBar: const RuangAksiAppBar(title: 'Validasi Bukti Transfer'),
@@ -46,11 +85,14 @@ class _ValidasiBuktiTransferScreenState
                     ])) {
                       return;
                     }
-                    await BackendService.updateStatus(
-                      'donations',
-                      DemoSession.activeModerationId ?? 'TRX-20250124-8891',
-                      'rejected',
-                    );
+                    if (trxId.isNotEmpty) {
+                      await BackendService.updateStatus(
+                        'donations',
+                        trxId,
+                        'rejected',
+                        note: _noteCtrl.text.trim(),
+                      );
+                    }
                     if (context.mounted) Navigator.of(context).pop();
                   },
                   style: OutlinedButton.styleFrom(
@@ -65,11 +107,15 @@ class _ValidasiBuktiTransferScreenState
               Expanded(
                 child: ElevatedButton(
                   onPressed: () async {
-                    await BackendService.updateStatus(
-                      'donations',
-                      DemoSession.activeModerationId ?? 'TRX-20250124-8891',
-                      'verified',
-                    );
+                    if (trxId.isNotEmpty) {
+                      await BackendService.updateStatus(
+                        'donations',
+                        trxId,
+                        'verified',
+                        actionId: actionId,
+                        donationAmount: nominal,
+                      );
+                    }
                     if (context.mounted) {
                       Navigator.of(context).pushReplacementNamed(
                           '/dashboard-moderasi-tab-donasi-dana');
@@ -96,7 +142,7 @@ class _ValidasiBuktiTransferScreenState
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('ID TRANSAKSI: TRX-20250124-8891',
+                Text('ID: ${trxId.isEmpty ? '-' : trxId}',
                     style: raFont(11, FontWeight.w700, DesignTokens.textPrimary)),
                 Text('• Menunggu Validasi',
                     style: raFont(10.5, FontWeight.w700, const Color(0xFFB45309))),
@@ -110,7 +156,7 @@ class _ValidasiBuktiTransferScreenState
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                'Progres kampanye & mutasi sistem diperbarui otomatis begitu bukti terkonfirmasi valid.',
+                'Progres kampanye & riwayat donatur diperbarui otomatis setelah bukti terkonfirmasi valid.',
                 style: raFont(11.5, FontWeight.w500, Colors.white),
               ),
             ),
@@ -119,20 +165,24 @@ class _ValidasiBuktiTransferScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Rian Ardiansyah (Donatur Publik)',
+                  Text(donor,
                       style: raFont(13.5, FontWeight.w700, DesignTokens.textPrimary)),
-                  Text('24 Jan 2025 • 14:28:12 WIB',
+                  Text(time,
                       style: raFont(10.5, FontWeight.w400, DesignTokens.textSecondary)),
                   const Divider(height: 18),
-                  Text('Aksi Tanam 1.000 Mangrove & Konservasi...',
+                  Text(program,
                       style: raFont(12.5, FontWeight.w700, const Color(0xFF356A3D))),
                   const SizedBox(height: 8),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Rp 250.000',
-                          style: raFont(18, FontWeight.w700, const Color(0xFF356A3D))),
-                      Text('BCA Manual (TF)',
+                      Text(
+                        nominal > 0
+                            ? _formatRp(nominal)
+                            : (item['amount'] ?? '-').toString(),
+                        style: raFont(18, FontWeight.w700, const Color(0xFF356A3D)),
+                      ),
+                      Text(method,
                           style: raFont(11.5, FontWeight.w600, DesignTokens.textSecondary)),
                     ],
                   ),
@@ -144,42 +194,31 @@ class _ValidasiBuktiTransferScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Pratinjau Struk Transfer',
-                          style: raFont(13, FontWeight.w700, DesignTokens.textPrimary)),
-                      Text('Integritas File Valid',
-                          style: raFont(10.5, FontWeight.w700, const Color(0xFF356A3D))),
-                    ],
-                  ),
+                  Text('Pratinjau Bukti Pembayaran',
+                      style: raFont(13, FontWeight.w700, DesignTokens.textPrimary)),
                   const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: DesignTokens.background,
+                  if (proofBytes != null)
+                    ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFDDE3EC)),
+                      child: Image.memory(proofBytes, fit: BoxFit.contain),
+                    )
+                  else
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: DesignTokens.background,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFDDE3EC)),
+                      ),
+                      child: Column(
+                        children: [
+                          _receiptRow('WAKTU', time),
+                          _receiptRow('PENERIMA', organizer),
+                          _receiptRow('JUMLAH', nominal > 0 ? _formatRp(nominal) : '-'),
+                          _receiptRow('LAMPIRAN', (item['bukti_url'] ?? 'Tidak ada').toString()),
+                        ],
+                      ),
                     ),
-                    child: Column(
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('BCA mobile • m-Transfer',
-                                style: raFont(12, FontWeight.w700, const Color(0xFF00529C))),
-                            Text('BERHASIL',
-                                style: raFont(10.5, FontWeight.w700, const Color(0xFF356A3D))),
-                          ],
-                        ),
-                        const Divider(height: 16),
-                        _receiptRow('WAKTU', '24/01/2025 14:28:05'),
-                        _receiptRow('KE REKENING', '882019211'),
-                        _receiptRow('PENERIMA', 'YAYASAN BAHARI LESTARI INDONESIA'),
-                        _receiptRow('JUMLAH', 'Rp 250.000,00'),
-                      ],
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -221,7 +260,11 @@ class _ValidasiBuktiTransferScreenState
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(k, style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
-          Text(v, style: raFont(11, FontWeight.w700, DesignTokens.textPrimary)),
+          Flexible(
+            child: Text(v,
+                textAlign: TextAlign.right,
+                style: raFont(11, FontWeight.w700, DesignTokens.textPrimary)),
+          ),
         ],
       ),
     );

@@ -1,6 +1,8 @@
 /// <code-connect file="Figma" node-id="2601-981" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/backend_service.dart';
+import '../services/demo_session.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DetailKegiatanVolunteerScreen extends StatefulWidget {
@@ -14,9 +16,84 @@ class DetailKegiatanVolunteerScreen extends StatefulWidget {
 class _DetailKegiatanVolunteerScreenState
     extends State<DetailKegiatanVolunteerScreen> {
   int _activeTab = 0;
+  List<Map<String, dynamic>> _reports = [];
+  String _loadedActionId = '';
+
+  Map<String, dynamic> get _campaign {
+    final args = ModalRoute.of(context)?.settings.arguments;
+    if (args is Map<String, dynamic>) return args;
+    return DemoSession.activeCampaign ?? {};
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final actionId = (_campaign['action_id'] ?? _campaign['id'] ?? '').toString();
+    if (actionId.isNotEmpty && actionId != _loadedActionId) {
+      _loadedActionId = actionId;
+      _loadReports(actionId);
+    }
+  }
+
+  Future<void> _loadReports(String actionId) async {
+    final rows = await BackendService.fetchActionReports(actionId);
+    if (mounted) setState(() => _reports = rows);
+  }
+
+  void _showReportProblemDialog() {
+    final ctrl = TextEditingController();
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Laporkan Kegiatan',
+            style: raFont(15, FontWeight.w700, DesignTokens.textPrimary)),
+        content: TextField(
+          controller: ctrl,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            hintText: 'Tuliskan kendala atau dugaan pelanggaran...',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (ctrl.text.trim().isEmpty) return;
+              Navigator.of(ctx).pop();
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Laporan dikirim ke tim moderasi RuangAksi.')),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF356A3D),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Kirim'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final c = _campaign;
+    final title = (c['title'] ?? c['judul'] ?? 'Detail Kegiatan Volunteer').toString();
+    final organizer = (c['organizer'] ?? c['nama_komunitas'] ?? '-').toString();
+    final eventDate = (c['event_date'] ?? c['tanggal_kegiatan'] ?? 'Segera').toString();
+    final location = (c['location'] ?? c['lokasi_kegiatan'] ?? '-').toString();
+    final desc = (c['deskripsi'] ?? c['note'] ?? 'Belum ada deskripsi kegiatan.').toString();
+    final tags = ((c['sdg_tags'] ?? c['kategori_sdg']) as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        ['SDG 12', 'SDG 17'];
+    final targetVol = ((c['target_volunteers'] ?? c['kuota_maksimal']) as num?)?.toInt() ?? 0;
+    final regVol = ((c['registered_volunteers'] ?? c['jumlah_terdaftar']) as num?)?.toInt() ?? 0;
+
     return Scaffold(
       backgroundColor: DesignTokens.background,
       appBar: const RuangAksiAppBar(title: 'Detail Kegiatan'),
@@ -30,22 +107,28 @@ class _DetailKegiatanVolunteerScreenState
           top: false,
           child: Row(
             children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF4E5),
-                  borderRadius: BorderRadius.circular(12),
+              InkWell(
+                onTap: _showReportProblemDialog,
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF4E5),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.flag_outlined, color: Color(0xFFD97706)),
                 ),
-                child: const Icon(Icons.flag_outlined, color: Color(0xFFD97706)),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: SizedBox(
                   height: 46,
                   child: ElevatedButton.icon(
-                    onPressed: () =>
-                        Navigator.of(context).pushNamed('/daftar-relawan'),
+                    onPressed: () {
+                      DemoSession.activeCampaign = c;
+                      Navigator.of(context).pushNamed('/daftar-relawan');
+                    },
                     icon: const Icon(Icons.groups_rounded, size: 18),
                     label: Text('Daftar Jadi Relawan',
                         style: raFont(14, FontWeight.w700, Colors.white)),
@@ -74,37 +157,31 @@ class _DetailKegiatanVolunteerScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildSdgTags(),
+                  _buildSdgTags(tags),
                   const SizedBox(height: 8),
                   Text(
-                    'Aksi Tanam 1.000 Mangrove & Bersih Pantai Muara',
+                    title,
                     style: raFont(18, FontWeight.w700, DesignTokens.textPrimary, height: 1.3),
                   ),
                   const SizedBox(height: 12),
-                  _buildOrganizerCard(),
+                  _buildOrganizerCard(organizer, location),
                   const SizedBox(height: 12),
-                  _buildScheduleLocationCard(),
+                  _buildScheduleLocationCard(eventDate, location),
                   const SizedBox(height: 12),
-                  _buildQuotaCard(),
+                  _buildQuotaCard(regVol, targetVol),
                   const SizedBox(height: 14),
                   _buildDivisionsCard(),
                   const SizedBox(height: 14),
                   _buildTabs(),
                   const SizedBox(height: 14),
                   if (_activeTab == 0) ...[
-                    _buildNarrativeCard(),
+                    _buildNarrativeCard(desc),
                     const SizedBox(height: 12),
                     _buildCriteriaCard(),
                     const SizedBox(height: 12),
                     _buildFacilitiesCard(),
-                    const SizedBox(height: 12),
-                    _buildMapCard(),
                   ] else
-                    const SectionCard(
-                      child: Text(
-                        'Kabar Terbaru (2): Titik kumpul berada di Pintu Masuk Utama TWA Angke Kapuk pukul 07.30 WIB.',
-                      ),
-                    ),
+                    _buildReportsTab(),
                 ],
               ),
             ),
@@ -114,7 +191,7 @@ class _DetailKegiatanVolunteerScreenState
     );
   }
 
-  void _showOrganizerProfile(BuildContext context) {
+  void _showOrganizerProfile(BuildContext context, String organizer, String location) {
     showModalBottomSheet<void>(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -140,13 +217,15 @@ class _DetailKegiatanVolunteerScreenState
                     children: [
                       Row(
                         children: [
-                          Text('Komunitas Hijau Lestari',
-                              style: raFont(15, FontWeight.w700, DesignTokens.textPrimary)),
+                          Flexible(
+                            child: Text(organizer,
+                                style: raFont(15, FontWeight.w700, DesignTokens.textPrimary)),
+                          ),
                           const SizedBox(width: 4),
                           const Icon(Icons.verified, size: 16, color: Color(0xFF0284C7)),
                         ],
                       ),
-                      Text('Terverifikasi • Jakarta Utara',
+                      Text('Terverifikasi • $location',
                           style: raFont(12, FontWeight.w500, DesignTokens.textSecondary)),
                     ],
                   ),
@@ -155,26 +234,8 @@ class _DetailKegiatanVolunteerScreenState
             ),
             const SizedBox(height: 14),
             Text(
-              'Komunitas relawan lingkungan pesisir yang fokus pada rehabilitasi mangrove, edukasi iklim, dan aksi bersih pantai sejak 2023.',
+              'Penyelenggara kegiatan kerelawanan resmi yang terdaftar dan telah terverifikasi di platform RuangAksi.',
               style: raFont(12.5, FontWeight.w400, DesignTokens.textPrimary),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                Column(children: [
-                  Text('14', style: raFont(16, FontWeight.w700, const Color(0xFF356A3D))),
-                  Text('Aksi Selesai', style: raFont(11, FontWeight.w500, DesignTokens.textSecondary)),
-                ]),
-                Column(children: [
-                  Text('420+', style: raFont(16, FontWeight.w700, const Color(0xFF356A3D))),
-                  Text('Relawan', style: raFont(11, FontWeight.w500, DesignTokens.textSecondary)),
-                ]),
-                Column(children: [
-                  Text('4.9', style: raFont(16, FontWeight.w700, const Color(0xFF356A3D))),
-                  Text('Rating', style: raFont(11, FontWeight.w500, DesignTokens.textSecondary)),
-                ]),
-              ],
             ),
             const SizedBox(height: 16),
             SizedBox(
@@ -231,13 +292,13 @@ class _DetailKegiatanVolunteerScreenState
     );
   }
 
-  Widget _buildSdgTags() {
-    return Row(
-      children: [
-        _tag('SDG 13: Iklim', const Color(0xFFFFF4E5), const Color(0xFFB45309)),
-        const SizedBox(width: 6),
-        _tag('SDG 15: Ekosistem Daratan', const Color(0xFFECFDF3), const Color(0xFF356A3D)),
-      ],
+  Widget _buildSdgTags(List<String> tags) {
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: tags
+          .map((t) => _tag(t, const Color(0xFFECFDF3), const Color(0xFF356A3D)))
+          .toList(),
     );
   }
 
@@ -249,7 +310,7 @@ class _DetailKegiatanVolunteerScreenState
     );
   }
 
-  Widget _buildOrganizerCard() {
+  Widget _buildOrganizerCard(String organizer, String location) {
     return SectionCard(
       padding: const EdgeInsets.all(12),
       child: Row(
@@ -266,19 +327,21 @@ class _DetailKegiatanVolunteerScreenState
               children: [
                 Row(
                   children: [
-                    Text('Komunitas Hijau Lestari',
-                        style: raFont(13, FontWeight.w700, DesignTokens.textPrimary)),
+                    Flexible(
+                      child: Text(organizer,
+                          style: raFont(13, FontWeight.w700, DesignTokens.textPrimary)),
+                    ),
                     const SizedBox(width: 4),
                     const Icon(Icons.verified, size: 14, color: Color(0xFF0284C7)),
                   ],
                 ),
-                Text('Aktif 3 tahun • Jakarta Utara',
+                Text(location,
                     style: raFont(11, FontWeight.w400, DesignTokens.textSecondary)),
               ],
             ),
           ),
           OutlinedButton(
-            onPressed: () => _showOrganizerProfile(context),
+            onPressed: () => _showOrganizerProfile(context, organizer, location),
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               side: const BorderSide(color: Color(0xFFDDE3EC)),
@@ -290,7 +353,7 @@ class _DetailKegiatanVolunteerScreenState
     );
   }
 
-  Widget _buildScheduleLocationCard() {
+  Widget _buildScheduleLocationCard(String eventDate, String location) {
     return SectionCard(
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -299,14 +362,16 @@ class _DetailKegiatanVolunteerScreenState
             children: [
               const Icon(Icons.calendar_today_outlined, size: 18, color: Color(0xFF356A3D)),
               const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Tanggal & Waktu',
-                      style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
-                  Text('Minggu, 18 Mei 2025 • 07:30 - 13:00 WIB (5.5 Jam)',
-                      style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Tanggal & Waktu',
+                        style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
+                    Text(eventDate,
+                        style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
+                  ],
+                ),
               ),
             ],
           ),
@@ -322,10 +387,8 @@ class _DetailKegiatanVolunteerScreenState
                   children: [
                     Text('Lokasi Titik Kumpul',
                         style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
-                    Text('Kawasan Ekowisata Mangrove PIK',
+                    Text(location,
                         style: raFont(12.5, FontWeight.w700, DesignTokens.textPrimary)),
-                    Text('Kamal Muara, Penjaringan, Jakarta Utara, DKI Jakarta',
-                        style: raFont(11, FontWeight.w400, DesignTokens.textSecondary)),
                   ],
                 ),
               ),
@@ -336,7 +399,10 @@ class _DetailKegiatanVolunteerScreenState
     );
   }
 
-  Widget _buildQuotaCard() {
+  Widget _buildQuotaCard(int regVol, int targetVol) {
+    final remaining = (targetVol - regVol).clamp(0, targetVol);
+    final ratio = targetVol > 0 ? (regVol / targetVol).clamp(0.0, 1.0) : 0.0;
+
     return SectionCard(
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -344,29 +410,29 @@ class _DetailKegiatanVolunteerScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Sisa Kuota: 12 Relawan',
+              Text('Sisa Kuota: $remaining Relawan',
                   style: raFont(12.5, FontWeight.w700, DesignTokens.textPrimary)),
-              Text('Segera Ditutup',
-                  style: raFont(11, FontWeight.w700, const Color(0xFFD97706))),
+              Text(remaining > 0 ? 'Dibuka' : 'Penuh',
+                  style: raFont(11, FontWeight.w700, const Color(0xFF356A3D))),
             ],
           ),
           const SizedBox(height: 8),
           ClipRRect(
             borderRadius: BorderRadius.circular(999),
-            child: const LinearProgressIndicator(
-              value: 0.6,
+            child: LinearProgressIndicator(
+              value: ratio,
               minHeight: 7,
-              backgroundColor: Color(0xFFE5E7EB),
-              color: Color(0xFF356A3D),
+              backgroundColor: const Color(0xFFE5E7EB),
+              color: const Color(0xFF356A3D),
             ),
           ),
           const SizedBox(height: 6),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('18 Relawan Terdaftar',
+              Text('$regVol Relawan Terdaftar',
                   style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
-              Text('Target: 30 Relawan',
+              Text('Target: $targetVol Relawan',
                   style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
             ],
           ),
@@ -385,7 +451,7 @@ class _DetailKegiatanVolunteerScreenState
             children: [
               Text('Divisi yang Dibutuhkan',
                   style: raFont(13.5, FontWeight.w700, DesignTokens.textPrimary)),
-              Text('Pilih peran aksi',
+              Text('Pilih saat mendaftar',
                   style: raFont(11, FontWeight.w600, const Color(0xFF356A3D))),
             ],
           ),
@@ -398,10 +464,10 @@ class _DetailKegiatanVolunteerScreenState
             mainAxisSpacing: 8,
             childAspectRatio: 2.1,
             children: [
-              _divTile('Dokumentasi', 'Sisa 3', 'Foto & video konten reel', true),
-              _divTile('Logistik', 'Sisa 4', 'Bibit, pasak & perkakas', true),
-              _divTile('Konsumsi & P3K', 'Sisa 5', 'Distribusi ransum & medis', true),
-              _divTile('Fasilitator', 'Penuh', 'Pemandu briefing regu', false),
+              _divTile('Dokumentasi', 'Foto & video kegiatan'),
+              _divTile('Logistik', 'Perlengkapan lapangan'),
+              _divTile('Konsumsi & P3K', 'Distribusi logistik & medis'),
+              _divTile('Lapangan', 'Pelaksanaan aksi inti'),
             ],
           ),
         ],
@@ -409,11 +475,11 @@ class _DetailKegiatanVolunteerScreenState
     );
   }
 
-  Widget _divTile(String name, String quota, String desc, bool open) {
+  Widget _divTile(String name, String desc) {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: open ? DesignTokens.background : const Color(0xFFF3F4F6),
+        color: DesignTokens.background,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
@@ -421,15 +487,7 @@ class _DetailKegiatanVolunteerScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(name, style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
-              Text(quota,
-                  style: raFont(10, FontWeight.w700,
-                      open ? const Color(0xFF356A3D) : DesignTokens.textSecondary)),
-            ],
-          ),
+          Text(name, style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
           const SizedBox(height: 2),
           Text(desc,
               maxLines: 1,
@@ -445,7 +503,7 @@ class _DetailKegiatanVolunteerScreenState
       children: [
         _tab(0, 'Deskripsi'),
         const SizedBox(width: 8),
-        _tab(1, 'Kabar & Update (2)'),
+        _tab(1, 'Kabar & Update (${_reports.length})'),
       ],
     );
   }
@@ -471,7 +529,7 @@ class _DetailKegiatanVolunteerScreenState
     );
   }
 
-  Widget _buildNarrativeCard() {
+  Widget _buildNarrativeCard(String desc) {
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -480,7 +538,7 @@ class _DetailKegiatanVolunteerScreenState
               style: raFont(13.5, FontWeight.w700, DesignTokens.textPrimary)),
           const SizedBox(height: 6),
           Text(
-            'Wilayah pesisir Muara Angke dan Kamal Muara terus mengalami ancaman abrasi hingga 1.2 meter per tahun. Penanaman 1.000 bibit mangrove Rhizophora mucronata bertujuan mengembalikan habitat kepiting bakau dan memulihkan benteng alami pencegah rob.',
+            desc,
             style: raFont(12, FontWeight.w400, DesignTokens.textSecondary, height: 1.5),
           ),
         ],
@@ -490,10 +548,9 @@ class _DetailKegiatanVolunteerScreenState
 
   Widget _buildCriteriaCard() {
     final items = [
-      'Berusia minimal 17 tahun dan sehat jasmani.',
-      'Bersedia hadir tepat waktu pukul 07.30 WIB di titik kumpul PIK.',
-      'Wajib membawa tumbler pribadi dan 1 set pakaian ganti.',
-      'Berjiwa kooperatif, ramah, dan siap basah/berlumpur di alam.',
+      'Sehat jasmani dan bersedia mengikuti arahan koordinator.',
+      'Hadir tepat waktu di lokasi titik kumpul sesuai jadwal.',
+      'Menjaga etika, keamanan, dan kebersihan selama kegiatan.',
     ];
     return SectionCard(
       child: Column(
@@ -533,9 +590,8 @@ class _DetailKegiatanVolunteerScreenState
             spacing: 8,
             runSpacing: 8,
             children: const [
-              _FacilityBadge(Icons.workspace_premium_outlined, 'E-Sertifikat 6 Jam'),
-              _FacilityBadge(Icons.restaurant_outlined, 'Makan Siang & Snack'),
-              _FacilityBadge(Icons.handyman_outlined, 'Sarung Tangan & Alat'),
+              _FacilityBadge(Icons.workspace_premium_outlined, 'Sertifikat Partisipasi'),
+              _FacilityBadge(Icons.handyman_outlined, 'Peralatan Lapangan'),
               _FacilityBadge(Icons.diversity_3_outlined, 'Jejaring Relawan'),
             ],
           ),
@@ -544,27 +600,36 @@ class _DetailKegiatanVolunteerScreenState
     );
   }
 
-  Widget _buildMapCard() {
-    return SectionCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Peta Lokasi Kegiatan',
-              style: raFont(13.5, FontWeight.w700, DesignTokens.textPrimary)),
-          const SizedBox(height: 8),
-          Container(
-            height: 92,
-            decoration: BoxDecoration(
-              color: const Color(0xFFE6F2EC),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Center(
-              child: Text('Pintu Masuk Utama TWA Angke Kapuk',
-                  style: raFont(12, FontWeight.w600, const Color(0xFF356A3D))),
-            ),
-          ),
-        ],
-      ),
+  Widget _buildReportsTab() {
+    if (_reports.isEmpty) {
+      return SectionCard(
+        child: Text(
+          'Belum ada kabar terbaru dari penyelenggara kegiatan ini.',
+          style: raFont(12.5, FontWeight.w400, DesignTokens.textSecondary),
+        ),
+      );
+    }
+    return Column(
+      children: _reports
+          .map((r) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: SectionCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text((r['judul_laporan'] ?? 'Kabar Terbaru').toString(),
+                          style: raFont(13.5, FontWeight.w700, DesignTokens.textPrimary)),
+                      const SizedBox(height: 4),
+                      Text((r['tanggal_laporan'] ?? '').toString(),
+                          style: raFont(11, FontWeight.w500, const Color(0xFF356A3D))),
+                      const SizedBox(height: 6),
+                      Text((r['deskripsi_hasil'] ?? '').toString(),
+                          style: raFont(12, FontWeight.w400, DesignTokens.textSecondary)),
+                    ],
+                  ),
+                ),
+              ))
+          .toList(),
     );
   }
 }

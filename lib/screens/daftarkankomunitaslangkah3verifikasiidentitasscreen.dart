@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:path_provider/path_provider.dart';
 import '../design_tokens.dart';
+import '../services/demo_session.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DaftarkanKomunitasLangkah3VerifikasiIdentitasScreen extends StatefulWidget {
@@ -93,6 +94,12 @@ class _DaftarkanKomunitasLangkah3VerifikasiIdentitasScreenState
                       ])) {
                         return;
                       }
+                      final bankOwner = (DemoSession.communityDraft['bankOwner'] ?? '').toLowerCase();
+                      final scanned = (_ocrText ?? '').toLowerCase();
+                      final firstWord = bankOwner.split(' ').firstWhere((w) => w.length >= 3, orElse: () => '');
+                      final ocrMatch = firstWord.isNotEmpty && scanned.contains(firstWord);
+                      DemoSession.communityDraft['ocrName'] = _ocrText ?? '';
+                      DemoSession.communityDraft['ocrMatch'] = ocrMatch ? 'true' : 'false';
                       Navigator.of(context).pushNamed(
                           '/daftarkan-komunitas-langkah4-tinjau-dan-pengajuan');
                     },

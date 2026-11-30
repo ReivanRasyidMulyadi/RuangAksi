@@ -52,7 +52,7 @@ void main() {
     expect(find.text('Donasi Sekarang'), findsOneWidget);
   });
 
-  testWidgets('Profil -> Kelola Komunitas navigation works',
+  testWidgets('Profil -> Kelola Komunitas navigation works without fake data',
       (WidgetTester tester) async {
     await tester.pumpWidget(const MyApp());
     await tester.pump(const Duration(seconds: 2));
@@ -61,12 +61,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Pengguna RuangAksi'), findsOneWidget);
-    expect(find.text('Komunitas Hijau Lestari'), findsOneWidget);
+    expect(find.text('Komunitas Hijau Lestari'), findsNothing);
+    expect(find.text('Belum Ada Komunitas Terdaftar'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Kelola Komunitas Saya →'));
-    await tester.tap(find.text('Kelola Komunitas Saya →'));
+    nav.pushNamed('/kelola-komunitas-saya-tampilan-rapi');
     await tester.pumpAndSettle();
     expect(find.text('Operasional Komunitas'), findsOneWidget);
+    expect(find.text('Belum ada aksi komunitas terdaftar.'), findsOneWidget);
   });
 
   testWidgets('Login screen has no demo buttons or hardcoded moderator portal',

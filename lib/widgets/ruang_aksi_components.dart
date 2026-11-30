@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import '../design_tokens.dart';
+import '../services/demo_session.dart';
 
 class PickedPhoto {
   final String name;
@@ -142,18 +143,24 @@ class RuangAksiAppBar extends StatelessWidget implements PreferredSizeWidget {
 
 class CampaignMiniCard extends StatelessWidget {
   final String badgeText;
-  final String title;
-  final String organizer;
+  final String? title;
+  final String? organizer;
 
   const CampaignMiniCard({
     super.key,
-    this.badgeText = 'Logistik Sembako',
-    this.title = 'Bantu Paket Sembako & Logistik Warga',
-    this.organizer = 'Yayasan Lentera Asa',
+    this.badgeText = 'Aksi Sosial',
+    this.title,
+    this.organizer,
   });
 
   @override
   Widget build(BuildContext context) {
+    final active = DemoSession.activeCampaign;
+    final resolvedTitle = title ??
+        (active?['title'] ?? active?['judul'] ?? 'Kampanye RuangAksi').toString();
+    final resolvedOrg = organizer ??
+        (active?['organizer'] ?? active?['nama_komunitas'] ?? '-').toString();
+
     return SectionCard(
       padding: const EdgeInsets.all(12),
       child: Row(
@@ -187,7 +194,7 @@ class CampaignMiniCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  title,
+                  resolvedTitle,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: raFont(13, FontWeight.w700, DesignTokens.textPrimary),
@@ -196,7 +203,7 @@ class CampaignMiniCard extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      organizer,
+                      resolvedOrg,
                       style: raFont(11, FontWeight.w500, DesignTokens.textSecondary),
                     ),
                     const SizedBox(width: 4),
@@ -214,11 +221,22 @@ class CampaignMiniCard extends StatelessWidget {
 
 class LogisticsSummaryCard extends StatelessWidget {
   final String title;
+  final List<Map<String, dynamic>>? items;
 
-  const LogisticsSummaryCard({super.key, this.title = 'Daftar Barang Diserahkan'});
+  const LogisticsSummaryCard({
+    super.key,
+    this.title = 'Daftar Barang Diserahkan',
+    this.items,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final resolvedItems = items ??
+        (DemoSession.donationDraft['items'] as List?)
+            ?.map((e) => Map<String, dynamic>.from(e as Map))
+            .toList() ??
+        [];
+
     return SectionCard(
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -228,13 +246,22 @@ class LogisticsSummaryCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(title, style: raFont(13, FontWeight.w700, DesignTokens.textPrimary)),
-              Text('2 Jenis Item', style: raFont(11, FontWeight.w600, const Color(0xFF356A3D))),
+              Text('${resolvedItems.length} Jenis Item',
+                  style: raFont(11, FontWeight.w600, const Color(0xFF356A3D))),
             ],
           ),
           const SizedBox(height: 10),
-          _itemRow('Beras Premium / Karung 5kg', '4 Karung'),
-          const SizedBox(height: 8),
-          _itemRow('Minyak Goreng Kemasan 1L', '6 Botol'),
+          if (resolvedItems.isEmpty)
+            Text('Belum ada barang dipilih.',
+                style: raFont(12, FontWeight.w400, DesignTokens.textSecondary))
+          else
+            ...resolvedItems.map((it) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _itemRow(
+                    (it['name'] ?? '-').toString(),
+                    '${it['qty'] ?? 1} ${it['unit'] ?? 'Unit'}',
+                  ),
+                )),
         ],
       ),
     );
@@ -511,6 +538,9 @@ class FormValidator {
 }
 
 void showNotificationsSheet(BuildContext context) {
+  final donations = DemoSession.localDonations;
+  final regs = DemoSession.localRegistrations;
+
   showModalBottomSheet<void>(
     context: context,
     shape: const RoundedRectangleBorder(
@@ -525,28 +555,52 @@ void showNotificationsSheet(BuildContext context) {
           Text('Notifikasi Terbaru',
               style: raFont(15, FontWeight.w700, DesignTokens.textPrimary)),
           const SizedBox(height: 12),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const CircleAvatar(
-              backgroundColor: Color(0xFFECFDF3),
-              child: Icon(Icons.verified_outlined, color: Color(0xFF356A3D), size: 18),
-            ),
-            title: Text('Donasi Terverifikasi',
-                style: raFont(13, FontWeight.w600, DesignTokens.textPrimary)),
-            subtitle: Text('E-Kwitansi resmi sudah tersedia di tab Aksi Saya.',
-                style: raFont(11.5, FontWeight.w400, DesignTokens.textSecondary)),
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const CircleAvatar(
-              backgroundColor: Color(0xFFFEF3C7),
-              child: Icon(Icons.event_available_outlined, color: Color(0xFFD97706), size: 18),
-            ),
-            title: Text('Pengingat Aksi Relawan',
-                style: raFont(13, FontWeight.w600, DesignTokens.textPrimary)),
-            subtitle: Text('Aksi Tanam 1.000 Mangrove dimulai pukul 07:30 WIB.',
-                style: raFont(11.5, FontWeight.w400, DesignTokens.textSecondary)),
-          ),
+          if (donations.isEmpty && regs.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(
+                'Belum ada aktivitas atau notifikasi baru.',
+                style: raFont(12.5, FontWeight.w400, DesignTokens.textSecondary),
+              ),
+            )
+          else ...[
+            if (donations.isNotEmpty)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFFECFDF3),
+                  child: Icon(Icons.verified_outlined, color: Color(0xFF356A3D), size: 18),
+                ),
+                title: Text(
+                  'Status Donasi: ${donations.first['judul_kampanye'] ?? donations.first['title'] ?? 'Donasi'}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: raFont(13, FontWeight.w600, DesignTokens.textPrimary),
+                ),
+                subtitle: Text(
+                  'Status: ${donations.first['status_transaksi'] ?? donations.first['status'] ?? 'menunggu_konfirmasi'}',
+                  style: raFont(11.5, FontWeight.w400, DesignTokens.textSecondary),
+                ),
+              ),
+            if (regs.isNotEmpty)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFFFEF3C7),
+                  child: Icon(Icons.event_available_outlined, color: Color(0xFFD97706), size: 18),
+                ),
+                title: Text(
+                  'Pendaftaran Relawan: ${regs.first['title'] ?? 'Kegiatan'}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: raFont(13, FontWeight.w600, DesignTokens.textPrimary),
+                ),
+                subtitle: Text(
+                  'Status: ${regs.first['status_pendaftaran'] ?? regs.first['status'] ?? 'menunggu_konfirmasi'}',
+                  style: raFont(11.5, FontWeight.w400, DesignTokens.textSecondary),
+                ),
+              ),
+          ],
           const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,

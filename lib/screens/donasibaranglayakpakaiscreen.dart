@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
 import '../services/backend_service.dart';
+import '../services/demo_session.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DonasiBarangLayakPakaiScreen extends StatefulWidget {
@@ -14,8 +15,8 @@ class DonasiBarangLayakPakaiScreen extends StatefulWidget {
 
 class _DonasiBarangLayakPakaiScreenState
     extends State<DonasiBarangLayakPakaiScreen> {
-  int _berasQty = 4;
-  int _minyakQty = 6;
+  int _berasQty = 0;
+  int _minyakQty = 0;
   bool _pakaianSelected = false;
   final List<Map<String, dynamic>> _customItems = [];
   final _noteCtrl = TextEditingController();
@@ -25,7 +26,36 @@ class _DonasiBarangLayakPakaiScreenState
       _customItems.fold<int>(0, (sum, item) => sum + (item['qty'] as int));
 
   int get _totalKinds =>
-      2 + (_pakaianSelected ? 1 : 0) + _customItems.length;
+      (_berasQty > 0 ? 1 : 0) +
+      (_minyakQty > 0 ? 1 : 0) +
+      (_pakaianSelected ? 1 : 0) +
+      _customItems.length;
+
+  int get _totalItems =>
+      _berasQty + _minyakQty + (_pakaianSelected ? 1 : 0) + _totalCustomQty;
+
+  List<Map<String, dynamic>> _buildSelectedItemsList() {
+    return [
+      if (_berasQty > 0) {'name': 'Beras / Bahan Pokok', 'qty': _berasQty, 'unit': 'Karung'},
+      if (_minyakQty > 0) {'name': 'Minyak Goreng / Pangan', 'qty': _minyakQty, 'unit': 'Unit'},
+      if (_pakaianSelected) {'name': 'Pakaian Layak Pakai', 'qty': 1, 'unit': 'Paket'},
+      ..._customItems.map((e) => {'name': e['name'], 'qty': e['qty'], 'unit': 'Unit'}),
+    ];
+  }
+
+  String _buildSummary() {
+    return _buildSelectedItemsList()
+        .map((e) => '${e['name']} ${e['qty']} ${e['unit']}')
+        .join(', ');
+  }
+
+  void _saveDraftToSession() {
+    DemoSession.donationDraft['items'] = _buildSelectedItemsList();
+    DemoSession.donationDraft['itemsSummary'] = _buildSummary();
+    DemoSession.donationDraft['totalKinds'] = _totalKinds;
+    DemoSession.donationDraft['totalItems'] = _totalItems;
+    DemoSession.donationDraft['note'] = _noteCtrl.text.trim();
+  }
 
   Future<void> _showAddCustomItemDialog() async {
     final nameCtrl = TextEditingController();
@@ -49,9 +79,7 @@ class _DonasiBarangLayakPakaiScreenState
             TextField(
               controller: qtyCtrl,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Jumlah',
-              ),
+              decoration: const InputDecoration(labelText: 'Jumlah'),
             ),
           ],
         ),
@@ -97,40 +125,43 @@ class _DonasiBarangLayakPakaiScreenState
 
   @override
   Widget build(BuildContext context) {
+    final c = DemoSession.activeCampaign;
+    final organizer = (c?['organizer'] ?? c?['nama_komunitas'] ?? 'Posko Komunitas').toString();
+    final location = (c?['location'] ?? c?['lokasi_kegiatan'] ?? 'Sesuai alamat komunitas').toString();
+
     return Scaffold(
       backgroundColor: DesignTokens.background,
       appBar: const RuangAksiAppBar(title: 'Donasi Barang'),
       bottomNavigationBar: StickyBottomBar(
         topLabel: 'Total Item',
-        valueLabel: '$_totalKinds Jenis Barang • ${_berasQty + _minyakQty + _totalCustomQty} Item',
+        valueLabel: '$_totalKinds Jenis • $_totalItems Item',
         buttonText: 'Kirim Donasi Barang',
         onPressed: () async {
           if (!FormValidator.validate(context, [
-            (_berasQty + _minyakQty + _totalCustomQty) <= 0
-                ? 'Pilih minimal 1 item barang donasi'
-                : null,
+            _totalItems <= 0 ? 'Pilih minimal 1 item barang donasi' : null,
             _photos.isEmpty
                 ? 'Unggah minimal 1 foto kondisi barang terlebih dahulu'
                 : null,
           ])) {
             return;
           }
-          final customSummary = _customItems
-              .map((e) => '${e['name']} ${e['qty']} Unit')
-              .join(', ');
-          final fullSummary = [
-            'Beras $_berasQty Karung',
-            'Minyak $_minyakQty Botol',
-            if (_pakaianSelected) 'Pakaian Layak Pakai',
-            if (customSummary.isNotEmpty) customSummary,
-          ].join(', ');
-          await BackendService.submitDonation(
+          _saveDraftToSession();
+          final proofUrl = _photos.isNotEmpty
+              ? await BackendService.uploadFileBytes(
+                  bucket: 'goods-photos',
+                  fileName: _photos.first.name,
+                  bytes: _photos.first.bytes,
+                )
+              : null;
+          final res = await BackendService.submitDonation(
             donationType: 'goods',
             deliveryMethod: 'Drop-off Langsung',
-            itemsSummary: fullSummary,
+            itemsSummary: _buildSummary(),
+            proofUrl: proofUrl,
+            note: _noteCtrl.text.trim(),
           );
           if (context.mounted) {
-            Navigator.of(context).pushNamed('/konfirmasi-donasi-barang');
+            Navigator.of(context).pushNamed('/konfirmasi-donasi-barang', arguments: res);
           }
         },
       ),
@@ -138,13 +169,13 @@ class _DonasiBarangLayakPakaiScreenState
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            const CampaignMiniCard(),
+            const CampaignMiniCard(badgeText: 'Donasi Barang'),
             const SizedBox(height: 14),
             _buildGoodsSelectionCard(),
             const SizedBox(height: 14),
             _buildPhotoValidationCard(),
             const SizedBox(height: 14),
-            _buildDeliveryMethodsCard(context),
+            _buildDeliveryMethodsCard(context, organizer, location),
             const SizedBox(height: 14),
             _buildNotesCard(),
             const SizedBox(height: 14),
@@ -165,28 +196,26 @@ class _DonasiBarangLayakPakaiScreenState
             children: [
               Text('Pilih Barang yang Didonasikan',
                   style: raFont(13.5, FontWeight.w700, DesignTokens.textPrimary)),
-              Text('2 Terpilih',
+              Text('$_totalKinds Terpilih',
                   style: raFont(11, FontWeight.w600, const Color(0xFF356A3D))),
             ],
           ),
           const SizedBox(height: 12),
           _qtyItem(
-            selected: true,
-            title: 'Beras Premium / Karung 5kg',
-            subtitle: 'Dibutuhkan 80 kg • 5 Karung',
+            title: 'Beras / Bahan Pokok',
+            subtitle: 'Kemasan utuh & layak konsumsi',
             qty: _berasQty,
             unit: 'Karung',
-            onMinus: () => setState(() => _berasQty = (_berasQty > 1 ? _berasQty - 1 : 1)),
+            onMinus: () => setState(() => _berasQty = _berasQty > 0 ? _berasQty - 1 : 0),
             onPlus: () => setState(() => _berasQty++),
           ),
           const SizedBox(height: 10),
           _qtyItem(
-            selected: true,
-            title: 'Minyak Goreng Kemasan 1L',
-            subtitle: 'Dibutuhkan 65 Liter',
+            title: 'Minyak Goreng / Pangan Kemasan',
+            subtitle: 'Kemasan tersegel & tidak kedaluwarsa',
             qty: _minyakQty,
-            unit: 'Botol/Pouch',
-            onMinus: () => setState(() => _minyakQty = (_minyakQty > 1 ? _minyakQty - 1 : 1)),
+            unit: 'Unit',
+            onMinus: () => setState(() => _minyakQty = _minyakQty > 0 ? _minyakQty - 1 : 0),
             onPlus: () => setState(() => _minyakQty++),
           ),
           const SizedBox(height: 10),
@@ -195,8 +224,11 @@ class _DonasiBarangLayakPakaiScreenState
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: DesignTokens.background,
+                color: _pakaianSelected ? const Color(0xFFF6FBF8) : DesignTokens.background,
                 borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: _pakaianSelected ? const Color(0xFF356A3D) : Colors.transparent,
+                ),
               ),
               child: Row(
                 children: [
@@ -211,7 +243,7 @@ class _DonasiBarangLayakPakaiScreenState
                       children: [
                         Text('Pakaian Layak Pakai (Dewasa/Anak)',
                             style: raFont(12.5, FontWeight.w600, DesignTokens.textPrimary)),
-                        Text('Dibutuhkan 50 Paket',
+                        Text('Bersih, rapi, dan siap dipakai',
                             style: raFont(11, FontWeight.w400, DesignTokens.textSecondary)),
                       ],
                     ),
@@ -227,7 +259,6 @@ class _DonasiBarangLayakPakaiScreenState
             return Padding(
               padding: const EdgeInsets.only(top: 10),
               child: _qtyItem(
-                selected: true,
                 title: item['name'] as String,
                 subtitle: 'Barang Tambahan',
                 qty: qty,
@@ -264,7 +295,6 @@ class _DonasiBarangLayakPakaiScreenState
   }
 
   Widget _qtyItem({
-    required bool selected,
     required String title,
     required String subtitle,
     required int qty,
@@ -272,18 +302,25 @@ class _DonasiBarangLayakPakaiScreenState
     required VoidCallback onMinus,
     required VoidCallback onPlus,
   }) {
+    final active = qty > 0;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF6FBF8),
+        color: active ? const Color(0xFFF6FBF8) : DesignTokens.background,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF356A3D)),
+        border: Border.all(
+          color: active ? const Color(0xFF356A3D) : const Color(0xFFE2E8F0),
+        ),
       ),
       child: Column(
         children: [
           Row(
             children: [
-              const Icon(Icons.check_box, color: Color(0xFF356A3D), size: 20),
+              Icon(
+                active ? Icons.check_box : Icons.check_box_outline_blank,
+                color: active ? const Color(0xFF356A3D) : DesignTokens.textSecondary,
+                size: 20,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(
@@ -416,7 +453,7 @@ class _DonasiBarangLayakPakaiScreenState
     );
   }
 
-  Widget _buildDeliveryMethodsCard(BuildContext context) {
+  Widget _buildDeliveryMethodsCard(BuildContext context, String organizer, String location) {
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -454,9 +491,9 @@ class _DonasiBarangLayakPakaiScreenState
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text('Posko Siaga Lentera Asa',
+                Text('Posko $organizer',
                     style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
-                Text('Balai Warga RW 04, Muara Gembong, Bekasi • Buka setiap hari 08:00 - 18:00 WIB',
+                Text(location,
                     style: raFont(11, FontWeight.w400, DesignTokens.textSecondary)),
               ],
             ),
@@ -465,13 +502,19 @@ class _DonasiBarangLayakPakaiScreenState
           _otherMethod(
             'Kurir Mandiri',
             'Kirim via ekspedisi (JNE, J&T, Gosend, dll)',
-            () => Navigator.of(context).pushReplacementNamed('/donasi-barang-kurir-mandiri'),
+            () {
+              _saveDraftToSession();
+              Navigator.of(context).pushReplacementNamed('/donasi-barang-kurir-mandiri');
+            },
           ),
           const SizedBox(height: 8),
           _otherMethod(
             'Community Pick-up',
             'Dijemput oleh armada relawan komunitas',
-            () => Navigator.of(context).pushReplacementNamed('/donasi-barang-comunity-pick-up'),
+            () {
+              _saveDraftToSession();
+              Navigator.of(context).pushReplacementNamed('/donasi-barang-comunity-pick-up');
+            },
           ),
         ],
       ),

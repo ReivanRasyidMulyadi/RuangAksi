@@ -16,14 +16,23 @@ class _BuatPengajuanAksiKegiatanVolunteerScreenState
     extends State<BuatPengajuanAksiKegiatanVolunteerScreen> {
   final _nameCtrl = TextEditingController();
   final _locationCtrl = TextEditingController();
+  final _dateCtrl = TextEditingController();
   final _quotaCtrl = TextEditingController();
   final _waCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
+  final Set<String> _selectedSdgs = {'SDG 12', 'SDG 17'};
+
+  final _sdgOptions = const [
+    'SDG 1: Tanpa Kemiskinan',
+    'SDG 12: Konsumsi Bertanggung Jawab',
+    'SDG 17: Kemitraan Tujuan',
+  ];
 
   @override
   void dispose() {
     _nameCtrl.dispose();
     _locationCtrl.dispose();
+    _dateCtrl.dispose();
     _quotaCtrl.dispose();
     _waCtrl.dispose();
     _descCtrl.dispose();
@@ -51,7 +60,9 @@ class _BuatPengajuanAksiKegiatanVolunteerScreenState
                 final quota = int.tryParse(_quotaCtrl.text.trim()) ?? 0;
                 if (!FormValidator.validate(context, [
                   FormValidator.requiredText(_nameCtrl.text, 'Nama kegiatan', minLength: 8),
+                  _selectedSdgs.isEmpty ? 'Pilih minimal 1 kategori SDG' : null,
                   FormValidator.requiredText(_locationCtrl.text, 'Lokasi kegiatan', minLength: 6),
+                  FormValidator.requiredText(_dateCtrl.text, 'Tanggal & waktu kegiatan', minLength: 5),
                   quota < 1 ? 'Kuota relawan minimal 1 orang' : null,
                   FormValidator.requiredText(_waCtrl.text, 'Tautan grup WhatsApp', minLength: 10),
                   FormValidator.requiredText(_descCtrl.text, 'Deskripsi kegiatan', minLength: 20),
@@ -64,6 +75,9 @@ class _BuatPengajuanAksiKegiatanVolunteerScreenState
                   description: _descCtrl.text.trim(),
                   targetVolunteers: quota,
                   location: _locationCtrl.text.trim(),
+                  eventDate: _dateCtrl.text.trim(),
+                  sdgTags: _selectedSdgs.toList(),
+                  groupWaLink: _waCtrl.text.trim(),
                 );
                 if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -105,11 +119,16 @@ class _BuatPengajuanAksiKegiatanVolunteerScreenState
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
-                    children: [
-                      _sdgChip('SDG 13: Aksi Iklim', true),
-                      _sdgChip('SDG 14: Ekosistem Laut', true),
-                      _sdgChip('SDG 17: Kemitraan Tujuan', false),
-                    ],
+                    children: _sdgOptions.map((label) {
+                      final key = label.split(':').first.trim();
+                      final active = _selectedSdgs.contains(key);
+                      return GestureDetector(
+                        onTap: () => setState(() {
+                          active ? _selectedSdgs.remove(key) : _selectedSdgs.add(key);
+                        }),
+                        child: _sdgChip(label, active),
+                      );
+                    }).toList(),
                   ),
                 ],
               ),
@@ -123,6 +142,8 @@ class _BuatPengajuanAksiKegiatanVolunteerScreenState
                       style: raFont(13.5, FontWeight.w700, DesignTokens.textPrimary)),
                   const SizedBox(height: 10),
                   _field('Lokasi Kegiatan Lapangan *', _locationCtrl),
+                  const SizedBox(height: 10),
+                  _field('Tanggal & Jam Pelaksanaan *', _dateCtrl),
                   const SizedBox(height: 10),
                   _field('Target Kuota Relawan *', _quotaCtrl),
                   const SizedBox(height: 10),
@@ -141,8 +162,13 @@ class _BuatPengajuanAksiKegiatanVolunteerScreenState
                       Text('3. Instruksi Kegiatan',
                           style: raFont(13.5, FontWeight.w700, DesignTokens.textPrimary)),
                       OutlinedButton.icon(
-                        onPressed: () => Navigator.of(context).pushNamed(
-                            '/buat-pengajuan-aksi-modal-asistensi-gemini-ai'),
+                        onPressed: () async {
+                          final result = await Navigator.of(context).pushNamed(
+                              '/buat-pengajuan-aksi-modal-asistensi-gemini-ai');
+                          if (result is String && result.trim().isNotEmpty && mounted) {
+                            setState(() => _descCtrl.text = result.trim());
+                          }
+                        },
                         icon: const Icon(Icons.auto_awesome,
                             size: 14, color: Color(0xFFB45309)),
                         label: Text('Bantu Tulis dengan AI',

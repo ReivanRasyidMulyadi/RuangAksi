@@ -14,23 +14,26 @@ class BuatPengajuanAksiModalAsistensiGeminiAiScreen extends StatefulWidget {
 
 class _BuatPengajuanAksiModalAsistensiGeminiAiScreenState
     extends State<BuatPengajuanAksiModalAsistensiGeminiAiScreen> {
-  final _keywordsCtrl = TextEditingController(
-      text: 'tanam 1000 bibit mangrove, pantai muara jakarta, cegah abrasi, butuh 30 relawan sabtu pagi, sertifikat & konsumsi disediakan');
-  final _draftCtrl = TextEditingController(
-      text: 'Pesisir Jakarta menghadapi ancaman abrasi serius setiap harinya. Melalui Aksi Tanam 1.000 Mangrove Muara, kami mengundang 30 relawan peduli lingkungan untuk bersama-sama menanam bibit bakau, menahan ombak, dan menjaga ekosistem pesisir. Kami menyediakan peralatan tanam, konsumsi, serta e-sertifikat.');
+  final _keywordsCtrl = TextEditingController();
+  final _draftCtrl = TextEditingController();
   int _variantIndex = 0;
   bool _isGenerating = false;
 
   Future<void> _regenerateDraft() async {
     if (_isGenerating) return;
-    setState(() => _isGenerating = true);
     final kw = _keywordsCtrl.text.trim();
-    final topic = kw.isEmpty ? 'kegiatan sosial bersama komunitas' : kw;
-    final aiDraft = await BackendService.generateProposalDraft(topic);
+    if (kw.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Isi kata kunci aksi terlebih dahulu')),
+      );
+      return;
+    }
+    setState(() => _isGenerating = true);
+    final aiDraft = await BackendService.generateProposalDraft(kw);
     final variants = [
-      'Pesisir Jakarta menghadapi ancaman abrasi serius setiap harinya. Melalui $topic, kami mengundang relawan peduli untuk berkolaborasi langsung di lapangan, menjaga ekosistem, dan memberi dampak nyata. Peralatan, konsumsi, dan e-sertifikat telah kami siapkan.',
-      'Mari ambil bagian dalam gerakan nyata bersama RuangAksi! Fokus aksi kali ini: $topic. Setiap kontribusi tenaga dan waktu Anda akan langsung dirasakan oleh warga dan lingkungan sekitar. Daftarkan diri Anda sekarang dan ajak teman bergabung!',
-      'Bersama kita bisa menciptakan perubahan berkelanjutan. Program ini mengangkat inisiatif: $topic. Seluruh kegiatan dilaksanakan secara transparan dengan pendampingan koordinator lapangan dan laporan dampak terverifikasi.',
+      'Melalui program "$kw", kami mengajak masyarakat dan relawan untuk berkolaborasi langsung memberi dampak nyata dan berkelanjutan bagi lingkungan serta warga sekitar.',
+      'Mari ambil bagian dalam gerakan sosial: $kw. Setiap dukungan Anda akan dikelola secara transparan dan disalurkan langsung kepada penerima manfaat bersama tim relawan di lapangan.',
+      'Bersama RuangAksi, inisiatif "$kw" hadir untuk menjawab kebutuhan mendesak masyarakat. Seluruh proses pelaksanaan disertai laporan dampak terverifikasi.',
     ];
     if (!mounted) return;
     setState(() {
@@ -100,6 +103,8 @@ class _BuatPengajuanAksiModalAsistensiGeminiAiScreenState
                   maxLines: 3,
                   style: raFont(12, FontWeight.w500, DesignTokens.textPrimary),
                   decoration: InputDecoration(
+                    hintText: 'Contoh: pembagian sembako keluarga prasejahtera, lokasi, kebutuhan dana/relawan...',
+                    hintStyle: raFont(11.5, FontWeight.w400, DesignTokens.textSecondary),
                     filled: true,
                     fillColor: DesignTokens.background,
                     border: OutlineInputBorder(
@@ -159,7 +164,7 @@ class _BuatPengajuanAksiModalAsistensiGeminiAiScreenState
                   ),
                 ),
                 const SizedBox(height: 10),
-                Text('Saran: SDG 13 (Aksi Iklim) & SDG 14 (Ekosistem Laut)',
+                Text('Saran SDG: SDG 1 (Tanpa Kemiskinan), SDG 12 (Konsumsi Bertanggung Jawab), SDG 17 (Kemitraan)',
                     style: raFont(11, FontWeight.w600, const Color(0xFFB45309))),
                 const SizedBox(height: 14),
                 Row(

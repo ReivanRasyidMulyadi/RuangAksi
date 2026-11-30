@@ -15,13 +15,22 @@ class BuatPengajuanAksiKampanyeDonasiScreen extends StatefulWidget {
 class _BuatPengajuanAksiKampanyeDonasiScreenState
     extends State<BuatPengajuanAksiKampanyeDonasiScreen> {
   final _titleCtrl = TextEditingController();
+  final _locationCtrl = TextEditingController();
   final _targetCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
   int _donationType = 2; // 0: Dana, 1: Barang, 2: Keduanya
+  final Set<String> _selectedSdgs = {'SDG 1'};
+
+  final _sdgOptions = const [
+    'SDG 1: Tanpa Kemiskinan',
+    'SDG 12: Konsumsi Bertanggung Jawab',
+    'SDG 17: Kemitraan',
+  ];
 
   @override
   void dispose() {
     _titleCtrl.dispose();
+    _locationCtrl.dispose();
     _targetCtrl.dispose();
     _descCtrl.dispose();
     super.dispose();
@@ -47,6 +56,8 @@ class _BuatPengajuanAksiKampanyeDonasiScreenState
               onPressed: () async {
                 if (!FormValidator.validate(context, [
                   FormValidator.requiredText(_titleCtrl.text, 'Judul kampanye', minLength: 8),
+                  FormValidator.requiredText(_locationCtrl.text, 'Lokasi penyaluran', minLength: 5),
+                  _selectedSdgs.isEmpty ? 'Pilih minimal 1 kategori SDG' : null,
                   FormValidator.amountMin(_targetCtrl.text, 100000, 'Target dana'),
                   FormValidator.requiredText(_descCtrl.text, 'Deskripsi kampanye', minLength: 20),
                 ])) {
@@ -60,6 +71,8 @@ class _BuatPengajuanAksiKampanyeDonasiScreenState
                   title: _titleCtrl.text.trim(),
                   description: _descCtrl.text.trim(),
                   targetAmount: targetAmount,
+                  location: _locationCtrl.text.trim(),
+                  sdgTags: _selectedSdgs.toList(),
                 );
                 if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -95,16 +108,24 @@ class _BuatPengajuanAksiKampanyeDonasiScreenState
                   const SizedBox(height: 10),
                   _field('Judul Kampanye Donasi *', _titleCtrl),
                   const SizedBox(height: 10),
+                  _field('Lokasi Posko / Penyaluran *', _locationCtrl),
+                  const SizedBox(height: 10),
                   Text('Kategori SDG Terkait *',
                       style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
-                    children: [
-                      _chip('SDG 1: Tanpa Kemiskinan', true),
-                      _chip('SDG 12: Konsumsi Bertanggung Jawab', false),
-                    ],
+                    children: _sdgOptions.map((label) {
+                      final key = label.split(':').first.trim();
+                      final active = _selectedSdgs.contains(key);
+                      return GestureDetector(
+                        onTap: () => setState(() {
+                          active ? _selectedSdgs.remove(key) : _selectedSdgs.add(key);
+                        }),
+                        child: _chip(label, active),
+                      );
+                    }).toList(),
                   ),
                 ],
               ),
@@ -127,14 +148,7 @@ class _BuatPengajuanAksiKampanyeDonasiScreenState
                     ],
                   ),
                   const SizedBox(height: 12),
-                  _field('Target Penggalangan Dana *', _targetCtrl),
-                  const SizedBox(height: 12),
-                  Text('Daftar Kebutuhan Barang Logistik',
-                      style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
-                  const SizedBox(height: 6),
-                  _logItem('Paket Sembako Bahan Pokok', '300 Paket Terdata'),
-                  const SizedBox(height: 6),
-                  _logItem('Buku Pelajaran & Bacaan SD/SMP', '500 Eksemplar Terdata'),
+                  _field('Target Penggalangan Dana (Rp) *', _targetCtrl),
                 ],
               ),
             ),
@@ -149,8 +163,13 @@ class _BuatPengajuanAksiKampanyeDonasiScreenState
                       Text('Cerita & Deskripsi Kampanye',
                           style: raFont(13.5, FontWeight.w700, DesignTokens.textPrimary)),
                       OutlinedButton.icon(
-                        onPressed: () => Navigator.of(context).pushNamed(
-                            '/buat-pengajuan-aksi-modal-asistensi-gemini-ai'),
+                        onPressed: () async {
+                          final result = await Navigator.of(context).pushNamed(
+                              '/buat-pengajuan-aksi-modal-asistensi-gemini-ai');
+                          if (result is String && result.trim().isNotEmpty && mounted) {
+                            setState(() => _descCtrl.text = result.trim());
+                          }
+                        },
                         icon: const Icon(Icons.auto_awesome,
                             size: 14, color: Color(0xFFB45309)),
                         label: Text('Bantu Tulis dengan AI',
@@ -225,29 +244,6 @@ class _BuatPengajuanAksiKampanyeDonasiScreenState
               style: raFont(12, FontWeight.w700,
                   active ? const Color(0xFF356A3D) : DesignTokens.textSecondary)),
         ),
-      ),
-    );
-  }
-
-  Widget _logItem(String title, String sub) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: DesignTokens.background,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.inventory_2_outlined, size: 17, color: Color(0xFF356A3D)),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
-              Text(sub, style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
-            ],
-          ),
-        ],
       ),
     );
   }

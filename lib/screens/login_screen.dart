@@ -44,7 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!ok) {
       setState(() {
         _isLoading = false;
-        _errorMessage = 'Email atau kata sandi salah (Demo: demo@ruangaksi.id / demo1234)';
+        _errorMessage = 'Email atau kata sandi salah. Periksa kembali akun Anda.';
       });
       return;
     }

@@ -10,6 +10,22 @@ class TinjauKomunitasVerifikasiKycScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final args = ModalRoute.of(context)?.settings.arguments;
+    final Map<String, dynamic> item = args is Map<String, dynamic>
+        ? args
+        : (DemoSession.activeModerationItem ?? {});
+
+    final id = (item['id'] ?? item['community_id'] ?? DemoSession.activeModerationId ?? '').toString();
+    final name = (item['nama_komunitas'] ?? item['name'] ?? '-').toString();
+    final cat = (item['kategori'] ?? '-').toString();
+    final loc = (item['alamat_posko'] ?? item['loc'] ?? '-').toString();
+    final wa = (item['no_wa_komunitas'] ?? '-').toString();
+    final bankName = (item['bank_atau_ewallet'] ?? '-').toString();
+    final bankAcc = (item['nomor_rekening'] ?? '-').toString();
+    final bankOwner = (item['nama_pemilik_rekening'] ?? '-').toString();
+    final ocrName = (item['ocr_nama_terbaca'] ?? '').toString();
+    final ocrMatch = item['ocr_match'] == true;
+
     return Scaffold(
       backgroundColor: DesignTokens.background,
       appBar: const RuangAksiAppBar(title: 'Tinjau Berkas Komunitas'),
@@ -25,8 +41,10 @@ class TinjauKomunitasVerifikasiKycScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () => Navigator.of(context)
-                      .pushNamed('/tinjau-komunitas-modal-catatan-revisi'),
+                  onPressed: () => Navigator.of(context).pushNamed(
+                    '/tinjau-komunitas-modal-catatan-revisi',
+                    arguments: item,
+                  ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: DesignTokens.error,
                     side: const BorderSide(color: Color(0xFFFECACA)),
@@ -39,11 +57,9 @@ class TinjauKomunitasVerifikasiKycScreen extends StatelessWidget {
               Expanded(
                 child: ElevatedButton(
                   onPressed: () async {
-                    await BackendService.updateStatus(
-                      'communities',
-                      DemoSession.activeModerationId ?? 'KOM-2025-001',
-                      'verified',
-                    );
+                    if (id.isNotEmpty) {
+                      await BackendService.updateStatus('communities', id, 'verified');
+                    }
                     if (context.mounted) {
                       Navigator.of(context).pushReplacementNamed(
                           '/dashboard-moderasi-tab-komunitas');
@@ -74,7 +90,7 @@ class TinjauKomunitasVerifikasiKycScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                'Menunggu Verifikasi KYC • Sisa 38 jam SLA kurasi',
+                'Menunggu Verifikasi KYC • ID: ${id.isEmpty ? '-' : id}',
                 style: raFont(12, FontWeight.w700, const Color(0xFFB45309)),
               ),
             ),
@@ -83,15 +99,13 @@ class TinjauKomunitasVerifikasiKycScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Yayasan Bahari Lestari',
-                      style: raFont(15, FontWeight.w700, DesignTokens.textPrimary)),
-                  Text('Jakarta Utara, DKI Jakarta • Lingkungan Hidup & Konservasi',
-                      style: raFont(11, FontWeight.w500, const Color(0xFF356A3D))),
+                  Text(name, style: raFont(15, FontWeight.w700, DesignTokens.textPrimary)),
+                  Text(cat, style: raFont(11, FontWeight.w500, const Color(0xFF356A3D))),
                   const SizedBox(height: 8),
-                  Text('WhatsApp PIC Resmi: +62 812-9876-5432',
+                  Text('WhatsApp PIC Resmi: $wa',
                       style: raFont(12, FontWeight.w600, DesignTokens.textPrimary)),
                   const SizedBox(height: 4),
-                  Text('Alamat Posko: Jl. Pluit Samudra No. 14, RT 02/RW 08, Penjaringan, Jakarta Utara 14450',
+                  Text('Alamat Posko: $loc',
                       style: raFont(11, FontWeight.w400, DesignTokens.textSecondary)),
                 ],
               ),
@@ -101,19 +115,12 @@ class TinjauKomunitasVerifikasiKycScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Rekening Bank Resmi Komunitas',
-                          style: raFont(13, FontWeight.w700, DesignTokens.textPrimary)),
-                      Text('Tervalidasi',
-                          style: raFont(11, FontWeight.w700, const Color(0xFF356A3D))),
-                    ],
-                  ),
+                  Text('Rekening Penyaluran Komunitas',
+                      style: raFont(13, FontWeight.w700, DesignTokens.textPrimary)),
                   const SizedBox(height: 8),
-                  Text('BCA 8820-192-11',
-                      style: raFont(15, FontWeight.w700, DesignTokens.textPrimary)),
-                  Text('YAYASAN BAHARI LESTARI INDONESIA',
+                  Text('$bankName • $bankAcc',
+                      style: raFont(14, FontWeight.w700, DesignTokens.textPrimary)),
+                  Text('a.n. $bankOwner',
                       style: raFont(11.5, FontWeight.w600, DesignTokens.textSecondary)),
                 ],
               ),
@@ -128,11 +135,11 @@ class TinjauKomunitasVerifikasiKycScreen extends StatelessWidget {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      _docCard('KTP Ketua', 'KTP Asli'),
+                      _docCard('KTP Ketua', 'Terlampir'),
                       const SizedBox(width: 8),
-                      _docCard('Swafoto KYC', 'Liveness OK'),
+                      _docCard('Swafoto KYC', 'Terlampir'),
                       const SizedBox(width: 8),
-                      _docCard('SK Legalitas', 'AHU-001928'),
+                      _docCard('Legalitas', 'Sesuai Berkas'),
                     ],
                   ),
                 ],
@@ -143,19 +150,25 @@ class TinjauKomunitasVerifikasiKycScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Pencocokan On-Device OCR • AI Kurator',
+                  Text('Hasil Pemindaian OCR On-Device',
                       style: raFont(13, FontWeight.w700, DesignTokens.textPrimary)),
                   const SizedBox(height: 8),
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFECFDF3),
+                      color: ocrMatch ? const Color(0xFFECFDF3) : const Color(0xFFFFF8E6),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
-                      '100% Cocok (Identitas Valid)\nNama entitas pada akta resmi dan buku rekening bank dinyatakan selaras dan valid secara sistem.',
-                      style: raFont(11.5, FontWeight.w600, const Color(0xFF1E4632)),
+                      ocrName.isEmpty
+                          ? 'Belum ada teks KTP terbaca otomatis. Silakan verifikasi manual.'
+                          : '${ocrMatch ? 'Cocok dengan nama pemilik rekening' : 'Perlu pengecekan kesesuaian'}\nTeks KTP: $ocrName',
+                      style: raFont(
+                        11.5,
+                        FontWeight.w600,
+                        ocrMatch ? const Color(0xFF1E4632) : const Color(0xFF92400E),
+                      ),
                     ),
                   ),
                 ],

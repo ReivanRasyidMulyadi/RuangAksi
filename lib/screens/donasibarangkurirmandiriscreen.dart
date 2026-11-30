@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../design_tokens.dart';
+import '../services/backend_service.dart';
+import '../services/demo_session.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DonasiBarangKurirMandiriScreen extends StatefulWidget {
@@ -28,14 +30,22 @@ class _DonasiBarangKurirMandiriScreenState
 
   @override
   Widget build(BuildContext context) {
+    final c = DemoSession.activeCampaign;
+    final organizer = (c?['organizer'] ?? c?['nama_komunitas'] ?? 'Posko Komunitas').toString();
+    final location = (c?['location'] ?? c?['lokasi_kegiatan'] ?? '-').toString();
+    final picPhone = (c?['pic_phone'] ?? '').toString();
+    final kinds = DemoSession.donationDraft['totalKinds'] ?? 0;
+    final total = DemoSession.donationDraft['totalItems'] ?? 0;
+    final summary = (DemoSession.donationDraft['itemsSummary'] ?? '').toString();
+
     return Scaffold(
       backgroundColor: DesignTokens.background,
       appBar: const RuangAksiAppBar(title: 'Donasi Barang'),
       bottomNavigationBar: StickyBottomBar(
         topLabel: 'Total Item',
-        valueLabel: '2 Jenis • 10 Item',
+        valueLabel: '$kinds Jenis • $total Item',
         buttonText: 'Kirim Donasi Barang',
-        onPressed: () {
+        onPressed: () async {
           if (!FormValidator.validate(context, [
             FormValidator.requiredText(_selectedCourier, 'Nama kurir'),
             FormValidator.requiredText(_resiCtrl.text, 'Nomor resi', minLength: 6),
@@ -43,18 +53,28 @@ class _DonasiBarangKurirMandiriScreenState
           ])) {
             return;
           }
-          Navigator.of(context).pushNamed('/konfirmasi-donasi-barang');
+          final res = await BackendService.submitDonation(
+            donationType: 'goods',
+            deliveryMethod: 'Kurir Mandiri ($_selectedCourier)',
+            itemsSummary: summary.isNotEmpty ? summary : 'Paket Barang Donasi',
+            courierName: _selectedCourier,
+            trackingNumber: _resiCtrl.text.trim(),
+            note: _noteCtrl.text.trim(),
+          );
+          if (context.mounted) {
+            Navigator.of(context).pushNamed('/konfirmasi-donasi-barang', arguments: res);
+          }
         },
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            const CampaignMiniCard(),
+            const CampaignMiniCard(badgeText: 'Donasi Barang'),
             const SizedBox(height: 12),
             const LogisticsSummaryCard(),
             const SizedBox(height: 12),
-            _buildMethodSection(context),
+            _buildMethodSection(context, organizer, location, picPhone),
             const SizedBox(height: 12),
             SectionCard(
               child: Column(
@@ -85,7 +105,11 @@ class _DonasiBarangKurirMandiriScreenState
     );
   }
 
-  Widget _buildMethodSection(BuildContext context) {
+  Widget _buildMethodSection(
+      BuildContext context, String organizer, String location, String picPhone) {
+    final fullAddress = picPhone.isNotEmpty && picPhone != '-'
+        ? '$organizer • $location • $picPhone'
+        : '$organizer • $location';
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -134,19 +158,16 @@ class _DonasiBarangKurirMandiriScreenState
                       Text('ALAMAT TUJUAN PENGIRIMAN',
                           style: raFont(10, FontWeight.w700, const Color(0xFF356A3D))),
                       const SizedBox(height: 4),
-                      Text('Posko Siaga Lentera Asa',
+                      Text('Posko $organizer',
                           style: raFont(13, FontWeight.w700, DesignTokens.textPrimary)),
-                      Text(
-                        'Balai Warga RW 04, Desa Pantai Bahagia, Kec. Muara Gembong, Kab. Bekasi 17730 • 0812-3456-7890',
-                        style: raFont(11, FontWeight.w400, DesignTokens.textSecondary),
-                      ),
+                      Text(fullAddress,
+                          style: raFont(11, FontWeight.w400, DesignTokens.textSecondary)),
                       const SizedBox(height: 8),
                       SizedBox(
                         width: double.infinity,
                         child: OutlinedButton.icon(
                           onPressed: () {
-                            Clipboard.setData(const ClipboardData(
-                                text: 'Posko Siaga Lentera Asa, Balai Warga RW 04, Muara Gembong, Bekasi 17730'));
+                            Clipboard.setData(ClipboardData(text: fullAddress));
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(content: Text('Alamat tujuan disalin')),
                             );
@@ -192,7 +213,7 @@ class _DonasiBarangKurirMandiriScreenState
                 TextField(
                   controller: _resiCtrl,
                   decoration: InputDecoration(
-                    hintText: 'Contoh: JT8123481239',
+                    hintText: 'Masukkan nomor resi pengiriman...',
                     filled: true,
                     fillColor: Colors.white,
                     border: OutlineInputBorder(

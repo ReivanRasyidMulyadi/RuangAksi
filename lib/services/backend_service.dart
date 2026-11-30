@@ -9,7 +9,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'demo_session.dart';
 
-/// Layanan backend terpusat RuangAksi sesuai PRD v0.2 (Firebase Auth + Cloud Firestore).
+/// Layanan backend terpusat RuangAksi (Firebase Auth + Cloud Firestore).
 class BackendService {
   static bool get _ready => Firebase.apps.isNotEmpty;
   static FirebaseAuth? get _auth => _ready ? FirebaseAuth.instance : null;
@@ -17,6 +17,19 @@ class BackendService {
       _ready ? FirebaseFirestore.instance : null;
   static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
   static const String _roleCacheKey = 'ruangaksi_cached_role';
+  static const String _pinCacheKey = 'ruangaksi_security_pin';
+  static const String _twoFaCacheKey = 'ruangaksi_security_2fa';
+
+  static String formatNowLabel() {
+    final now = DateTime.now();
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+    ];
+    final hh = now.hour.toString().padLeft(2, '0');
+    final mm = now.minute.toString().padLeft(2, '0');
+    return '${now.day} ${months[now.month - 1]} ${now.year} • $hh:$mm WIB';
+  }
 
   static Future<void> _cacheRole(String role) async {
     try {
@@ -32,14 +45,17 @@ class BackendService {
     }
   }
 
-  static Future<String?> restoreSessionRoute() async {
-    final user = _auth?.currentUser;
-    if (user == null) return null;
+  static Future<void> _hydrateSessionFromUser(User user, {String? fallbackEmail}) async {
     String name = user.displayName ?? 'Pengguna RuangAksi';
     String phone = user.phoneNumber ?? '-';
     String role = await getCachedRole();
-    String domicile = 'Indonesia';
+    String domicile = '';
+    String address = '';
     String bio = '';
+    String gender = '';
+    List<String> interests = [];
+    Uint8List? avatar;
+
     try {
       final doc = await _db?.collection('users').doc(user.uid).get();
       final data = doc?.data();
@@ -48,18 +64,46 @@ class BackendService {
         phone = (data['no_wa'] ?? phone).toString();
         role = (data['role'] ?? role).toString();
         domicile = (data['domicile'] ?? domicile).toString();
+        address = (data['address'] ?? address).toString();
         bio = (data['bio'] ?? bio).toString();
+        gender = (data['gender'] ?? gender).toString();
+        if (data['interests'] is List) {
+          interests = (data['interests'] as List).map((e) => e.toString()).toList();
+        }
+        final b64 = data['avatar_base64']?.toString();
+        if (b64 != null && b64.isNotEmpty) {
+          avatar = base64Decode(b64);
+        }
       }
     } catch (_) {}
+
     await _cacheRole(role);
+    DemoSession.avatarBytes = avatar;
     DemoSession.current = DemoAccount(
+      uid: user.uid,
       name: name,
-      email: user.email ?? '',
+      email: user.email ?? fallbackEmail ?? '',
       phone: phone,
       role: role,
       domicile: domicile,
+      address: address,
       bio: bio,
+      gender: gender,
+      interests: interests,
     );
+
+    await Future.wait([
+      fetchUserCommunity(),
+      fetchDonations(),
+      fetchVolunteerRegistrations(),
+    ]);
+  }
+
+  static Future<String?> restoreSessionRoute() async {
+    final user = _auth?.currentUser;
+    if (user == null) return null;
+    await _hydrateSessionFromUser(user);
+    final role = DemoSession.current.role;
     return (role == 'admin' || role == 'moderator')
         ? '/dashboard-moderasi-tab-aksi'
         : '/beranda';
@@ -75,31 +119,7 @@ class BackendService {
       );
       final user = cred.user;
       if (user != null) {
-        String name = user.displayName ?? 'Pengguna RuangAksi';
-        String phone = '-';
-        String role = 'user';
-        String domicile = 'Indonesia';
-        String bio = '';
-        try {
-          final doc = await _db?.collection('users').doc(user.uid).get();
-          final data = doc?.data();
-          if (data != null) {
-            name = (data['nama'] ?? name).toString();
-            phone = (data['no_wa'] ?? phone).toString();
-            role = (data['role'] ?? role).toString();
-            domicile = (data['domicile'] ?? domicile).toString();
-            bio = (data['bio'] ?? bio).toString();
-          }
-        } catch (_) {}
-        await _cacheRole(role);
-        DemoSession.current = DemoAccount(
-          name: name,
-          email: user.email ?? email.trim(),
-          phone: phone,
-          role: role,
-          domicile: domicile,
-          bio: bio,
-        );
+        await _hydrateSessionFromUser(user, fallbackEmail: email.trim());
         return true;
       }
       return false;
@@ -152,9 +172,9 @@ class BackendService {
 
   static Future<bool> resetPassword(String email) async {
     final trimmed = email.trim();
-    if (trimmed.isEmpty) return false;
+    if (trimmed.isEmpty || !trimmed.contains('@')) return false;
     final auth = _auth;
-    if (auth == null) return true;
+    if (auth == null) return false;
     try {
       await auth.sendPasswordResetEmail(email: trimmed);
       return true;
@@ -168,7 +188,58 @@ class BackendService {
     try {
       await _secureStorage.delete(key: _roleCacheKey);
       await _auth?.signOut();
+      if (!kIsWeb) {
+        await GoogleSignIn().signOut();
+      }
     } catch (_) {}
+  }
+
+  static Future<Map<String, dynamic>> getSecuritySettings() async {
+    bool twoFa = false;
+    bool hasPin = false;
+    try {
+      twoFa = (await _secureStorage.read(key: _twoFaCacheKey)) == 'true';
+      hasPin = (await _secureStorage.read(key: _pinCacheKey) ?? '').length == 6;
+    } catch (_) {}
+
+    final uid = _auth?.currentUser?.uid;
+    if (_db != null && uid != null) {
+      try {
+        final doc = await _db!.collection('users').doc(uid).get();
+        final data = doc.data();
+        if (data != null) {
+          twoFa = data['two_factor_enabled'] == true || twoFa;
+          hasPin = data['has_pin'] == true || hasPin;
+        }
+      } catch (_) {}
+    }
+    return {'twoFactor': twoFa, 'hasPin': hasPin};
+  }
+
+  static Future<void> saveSecuritySettings({
+    String? pin,
+    required bool twoFactor,
+  }) async {
+    try {
+      if (pin != null && pin.length == 6) {
+        await _secureStorage.write(key: _pinCacheKey, value: pin);
+      }
+      await _secureStorage.write(
+        key: _twoFaCacheKey,
+        value: twoFactor ? 'true' : 'false',
+      );
+    } catch (_) {}
+
+    final uid = _auth?.currentUser?.uid;
+    if (_db != null && uid != null) {
+      try {
+        await _db!.collection('users').doc(uid).set({
+          'two_factor_enabled': twoFactor,
+          if (pin != null && pin.length == 6) 'has_pin': true,
+          'updated_at': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      } catch (_) {}
+    }
   }
 
   static Future<String?> uploadFileBytes({
@@ -182,99 +253,146 @@ class BackendService {
     return '${DateTime.now().millisecondsSinceEpoch}_$fileName';
   }
 
-  static Future<void> submitDonation({
+  static Future<Map<String, dynamic>> submitDonation({
     required String donationType,
-    String actionId = 'default_action',
+    String? actionId,
+    String? campaignTitle,
+    String? organizer,
     int amount = 0,
     String? deliveryMethod,
     String? itemsSummary,
     String? proofUrl,
+    String? courierName,
+    String? trackingNumber,
+    String? note,
     bool isAnonymous = false,
   }) async {
-    final refId = 'DON-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+    final active = DemoSession.activeCampaign;
+    final resolvedActionId =
+        actionId ?? (active?['action_id'] ?? active?['id'] ?? 'umum').toString();
+    final resolvedTitle = campaignTitle ??
+        (active?['title'] ?? active?['judul'] ?? 'Kampanye Donasi').toString();
+    final resolvedOrg = organizer ??
+        (active?['organizer'] ?? active?['nama_komunitas'] ?? '-').toString();
+
+    final refId = 'DON-${DateTime.now().millisecondsSinceEpoch.toString().substring(6)}';
     final donorName = isAnonymous ? 'Hamba Allah' : DemoSession.current.name;
-    DemoSession.localDonations.insert(0, {
+    final nowLabel = formatNowLabel();
+
+    final record = <String, dynamic>{
       'id': refId,
       'donation_id': refId,
-      'action_id': actionId,
-      'title': 'Donasi RuangAksi',
+      'action_id': resolvedActionId,
+      'title': resolvedTitle,
+      'judul_kampanye': resolvedTitle,
+      'organizer': resolvedOrg,
+      'donor_uid': _auth?.currentUser?.uid ?? '',
+      'donor': donorName,
       'amount': amount,
       'nominal': amount,
       'donation_type': donationType,
       'jenis': donationType == 'goods' ? 'barang' : 'dana',
       'delivery_method': deliveryMethod,
+      'metode_penyerahan_barang': deliveryMethod,
       'items_summary': itemsSummary,
+      'detail_barang': itemsSummary,
+      'courier': courierName,
+      'resi': trackingNumber,
+      'note': note,
+      'bukti_url': proofUrl,
+      'is_anonymous': isAnonymous,
       'status': 'menunggu_konfirmasi',
       'status_transaksi': 'menunggu_konfirmasi',
       'ref': refId,
-      'time': 'Baru saja',
-    });
+      'time': nowLabel,
+    };
+
+    DemoSession.localDonations.insert(0, record);
     DemoSession.moderationDonations.insert(0, {
       'id': refId,
+      'donation_id': refId,
+      'action_id': resolvedActionId,
       'donor': donorName,
-      'program': 'Donasi RuangAksi',
+      'program': resolvedTitle,
+      'organizer': resolvedOrg,
       'method': donationType == 'goods'
           ? (deliveryMethod ?? 'Donasi Barang')
           : 'Transfer Manual',
       'amount': donationType == 'goods'
           ? (itemsSummary ?? 'Paket Barang')
-          : 'Rp $amount',
+          : amount,
+      'nominal': amount,
+      'bukti_url': proofUrl,
+      'time': nowLabel,
       'status_transaksi': 'menunggu_konfirmasi',
     });
 
     final db = _db;
     final uid = _auth?.currentUser?.uid;
-    if (db == null || uid == null) return;
-    try {
-      await db.collection('donations').doc(refId).set({
-        'donation_id': refId,
-        'action_id': actionId,
-        'donor_uid': uid,
-        'donor': donorName,
-        'jenis': donationType == 'goods' ? 'barang' : 'dana',
-        'nominal': amount,
-        'detail_barang': itemsSummary,
-        'metode_penyerahan_barang': deliveryMethod,
-        'bukti_url': proofUrl,
-        'is_anonymous': isAnonymous,
-        'status_transaksi': 'menunggu_konfirmasi',
-        'created_at': FieldValue.serverTimestamp(),
-      });
-    } catch (_) {}
+    if (db != null && uid != null) {
+      try {
+        await db.collection('donations').doc(refId).set({
+          ...record,
+          'created_at': FieldValue.serverTimestamp(),
+        });
+      } catch (_) {}
+    }
+    return record;
   }
 
-  static Future<void> registerVolunteer({
-    String actionId = 'default_volunteer',
+  static Future<Map<String, dynamic>> registerVolunteer({
+    String? actionId,
     required String division,
     required String whatsapp,
     required String motivation,
   }) async {
+    final active = DemoSession.activeCampaign;
+    final resolvedActionId =
+        actionId ?? (active?['action_id'] ?? active?['id'] ?? 'umum').toString();
+    final resolvedTitle =
+        (active?['title'] ?? active?['judul'] ?? 'Kegiatan Volunteer').toString();
+    final resolvedOrg =
+        (active?['organizer'] ?? active?['nama_komunitas'] ?? '-').toString();
+    final resolvedLocation =
+        (active?['location'] ?? active?['lokasi_kegiatan'] ?? '-').toString();
+    final resolvedSchedule =
+        (active?['event_date'] ?? active?['tanggal_kegiatan'] ?? '-').toString();
+
     final uid = _auth?.currentUser?.uid ?? 'local';
-    final regId = '${actionId}_$uid';
-    DemoSession.localRegistrations.insert(0, {
+    final regId = '${resolvedActionId}_$uid';
+    final nowLabel = formatNowLabel();
+
+    final record = <String, dynamic>{
       'reg_id': regId,
-      'action_id': actionId,
-      'title': 'Kegiatan Volunteer',
+      'action_id': resolvedActionId,
+      'user_uid': uid,
+      'volunteer_name': DemoSession.current.name,
+      'no_wa': whatsapp.startsWith('+') ? whatsapp : '+62 $whatsapp',
+      'title': resolvedTitle,
+      'organizer': resolvedOrg,
+      'location': resolvedLocation,
+      'schedule': resolvedSchedule,
       'division': division,
       'divisi_pilihan': division,
+      'motivasi_singkat': motivation,
       'status': 'menunggu_konfirmasi',
       'status_pendaftaran': 'menunggu_konfirmasi',
-    });
+      'time': nowLabel,
+    };
+
+    DemoSession.localRegistrations.removeWhere((e) => e['reg_id'] == regId);
+    DemoSession.localRegistrations.insert(0, record);
 
     final db = _db;
-    if (db == null || _auth?.currentUser == null) return;
-    try {
-      await db.collection('volunteerRegistrations').doc(regId).set({
-        'reg_id': regId,
-        'action_id': actionId,
-        'user_uid': uid,
-        'no_wa': whatsapp,
-        'divisi_pilihan': division,
-        'motivasi_singkat': motivation,
-        'status_pendaftaran': 'menunggu_konfirmasi',
-        'created_at': FieldValue.serverTimestamp(),
-      });
-    } catch (_) {}
+    if (db != null && _auth?.currentUser != null) {
+      try {
+        await db.collection('volunteerRegistrations').doc(regId).set({
+          ...record,
+          'created_at': FieldValue.serverTimestamp(),
+        });
+      } catch (_) {}
+    }
+    return record;
   }
 
   static Future<String?> fetchPrivateGroupLink(String actionId) async {
@@ -297,31 +415,53 @@ class BackendService {
     required String fullName,
     required String whatsapp,
     required String domicile,
+    required String address,
     required String bio,
+    required String gender,
+    required List<String> interests,
     Uint8List? avatarBytes,
   }) async {
+    if (avatarBytes != null) DemoSession.avatarBytes = avatarBytes;
+    final effectiveAvatar = avatarBytes ?? DemoSession.avatarBytes;
+
     DemoSession.current = DemoAccount(
+      uid: DemoSession.current.uid,
       name: fullName,
       email: DemoSession.current.email,
       phone: whatsapp,
       role: DemoSession.current.role,
       domicile: domicile,
+      address: address,
       bio: bio,
+      gender: gender,
+      interests: interests,
     );
-    if (avatarBytes != null) DemoSession.avatarBytes = avatarBytes;
 
     final db = _db;
-    final uid = _auth?.currentUser?.uid;
+    final user = _auth?.currentUser;
+    if (user != null) {
+      try {
+        await user.updateDisplayName(fullName);
+      } catch (_) {}
+    }
+    final uid = user?.uid;
     if (db == null || uid == null) return;
     try {
-      await db.collection('users').doc(uid).set({
+      final payload = <String, dynamic>{
         'uid': uid,
         'nama': fullName,
         'no_wa': whatsapp,
         'domicile': domicile,
+        'address': address,
         'bio': bio,
+        'gender': gender,
+        'interests': interests,
         'updated_at': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      };
+      if (effectiveAvatar != null && effectiveAvatar.lengthInBytes <= 250 * 1024) {
+        payload['avatar_base64'] = base64Encode(effectiveAvatar);
+      }
+      await db.collection('users').doc(uid).set(payload, SetOptions(merge: true));
     } catch (_) {}
   }
 
@@ -344,31 +484,18 @@ class BackendService {
       }
       final user = cred.user;
       if (user != null) {
-        final name = user.displayName ?? 'Pengguna RuangAksi';
-        final email = user.email ?? '';
-        String role = 'user';
-        try {
-          final doc = await _db?.collection('users').doc(user.uid).get();
-          if (doc?.exists == true) {
-            role = (doc?.data()?['role'] ?? 'user').toString();
-          } else {
-            await _db?.collection('users').doc(user.uid).set({
-              'uid': user.uid,
-              'nama': name,
-              'email': email,
-              'no_wa': user.phoneNumber ?? '-',
-              'role': 'user',
-              'created_at': FieldValue.serverTimestamp(),
-            });
-          }
-        } catch (_) {}
-        await _cacheRole(role);
-        DemoSession.current = DemoAccount(
-          name: name,
-          email: email,
-          phone: user.phoneNumber ?? '-',
-          role: role,
-        );
+        final doc = await _db?.collection('users').doc(user.uid).get();
+        if (doc == null || !doc.exists) {
+          await _db?.collection('users').doc(user.uid).set({
+            'uid': user.uid,
+            'nama': user.displayName ?? 'Pengguna RuangAksi',
+            'email': user.email ?? '',
+            'no_wa': user.phoneNumber ?? '-',
+            'role': 'user',
+            'created_at': FieldValue.serverTimestamp(),
+          });
+        }
+        await _hydrateSessionFromUser(user);
       }
       return null;
     } catch (e) {
@@ -385,12 +512,14 @@ class BackendService {
             .collection('donations')
             .where('donor_uid', isEqualTo: uid)
             .get();
-        if (snap.docs.isNotEmpty) {
-          return snap.docs.map((d) => d.data()).toList();
-        }
+        final list = snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
+        DemoSession.localDonations
+          ..clear()
+          ..addAll(list);
+        return list;
       } catch (_) {}
     }
-    return DemoSession.localDonations;
+    return List.from(DemoSession.localDonations);
   }
 
   static Future<List<Map<String, dynamic>>> fetchVolunteerRegistrations() async {
@@ -402,12 +531,151 @@ class BackendService {
             .collection('volunteerRegistrations')
             .where('user_uid', isEqualTo: uid)
             .get();
+        final list = snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
+        DemoSession.localRegistrations
+          ..clear()
+          ..addAll(list);
+        return list;
+      } catch (_) {}
+    }
+    return List.from(DemoSession.localRegistrations);
+  }
+
+  static Future<Map<String, dynamic>?> fetchUserCommunity() async {
+    final db = _db;
+    final uid = _auth?.currentUser?.uid;
+    if (db != null && uid != null) {
+      try {
+        final snap = await db
+            .collection('communities')
+            .where('owner_uid', isEqualTo: uid)
+            .get();
         if (snap.docs.isNotEmpty) {
-          return snap.docs.map((d) => d.data()).toList();
+          final docs = snap.docs
+              .map((d) => {...d.data(), 'id': d.id, 'community_id': d.id})
+              .toList();
+          DemoSession.myCommunity = docs.first;
+          return DemoSession.myCommunity;
         }
       } catch (_) {}
     }
-    return DemoSession.localRegistrations;
+    return DemoSession.myCommunity;
+  }
+
+  static Future<Map<String, dynamic>> fetchCommunityStats() async {
+    final db = _db;
+    final uid = _auth?.currentUser?.uid;
+    final community = DemoSession.myCommunity ?? await fetchUserCommunity();
+    final commId = community?['community_id']?.toString();
+
+    List<Map<String, dynamic>> actions = [];
+    List<Map<String, dynamic>> donations = [];
+    List<Map<String, dynamic>> volunteers = [];
+
+    if (db != null && uid != null) {
+      try {
+        final actSnap = commId != null
+            ? await db.collection('actions').where('community_id', isEqualTo: commId).get()
+            : await db.collection('actions').where('owner_uid', isEqualTo: uid).get();
+        actions = actSnap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
+
+        if (actions.isNotEmpty) {
+          final actionIds = actions.map((a) => (a['action_id'] ?? a['id']).toString()).take(10).toList();
+          final donSnap = await db.collection('donations').where('action_id', whereIn: actionIds).get();
+          donations = donSnap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
+
+          final volSnap = await db.collection('volunteerRegistrations').where('action_id', whereIn: actionIds).get();
+          volunteers = volSnap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
+        }
+      } catch (_) {}
+    }
+
+    final totalFunds = actions.fold<int>(
+      0,
+      (sum, a) => sum + ((a['collected_amount'] ?? a['dana_terkumpul'] ?? 0) as num).toInt(),
+    );
+    final pendingGoods = donations.where((d) =>
+        (d['jenis'] == 'barang' || d['donation_type'] == 'goods') &&
+        (d['status_transaksi'] ?? d['status']) == 'menunggu_konfirmasi').length;
+    final pendingVolunteers = volunteers.where((v) =>
+        (v['status_pendaftaran'] ?? v['status']) == 'menunggu_konfirmasi').length;
+    final acceptedVolunteers = volunteers.where((v) =>
+        (v['status_pendaftaran'] ?? v['status']) == 'diterima').length;
+
+    return {
+      'community': community,
+      'actions': actions,
+      'donations': donations,
+      'volunteers': volunteers,
+      'totalFunds': totalFunds,
+      'pendingGoods': pendingGoods,
+      'pendingVolunteers': pendingVolunteers,
+      'acceptedVolunteers': acceptedVolunteers,
+    };
+  }
+
+  static Future<void> updateVolunteerStatus({
+    required String regId,
+    required String status,
+    String? actionId,
+    String? reason,
+  }) async {
+    final db = _db;
+    if (db == null) return;
+    try {
+      await db.collection('volunteerRegistrations').doc(regId).update({
+        'status_pendaftaran': status,
+        'status': status,
+        if (reason != null && reason.isNotEmpty) 'alasan_penolakan': reason,
+        'updated_at': FieldValue.serverTimestamp(),
+      });
+      if (status == 'diterima' && actionId != null && actionId.isNotEmpty) {
+        await db.collection('actions').doc(actionId).update({
+          'registered_volunteers': FieldValue.increment(1),
+          'jumlah_terdaftar': FieldValue.increment(1),
+        });
+      }
+    } catch (_) {}
+  }
+
+  static Future<void> sendVolunteerBroadcast(String actionId, String message) async {
+    final db = _db;
+    if (db == null) return;
+    try {
+      await db.collection('actions').doc(actionId).collection('broadcasts').add({
+        'message': message,
+        'sender_uid': _auth?.currentUser?.uid ?? '',
+        'created_at': FieldValue.serverTimestamp(),
+      });
+    } catch (_) {}
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchActionDonors(String actionId) async {
+    final db = _db;
+    if (db == null || actionId.isEmpty) return [];
+    try {
+      final snap = await db
+          .collection('donations')
+          .where('action_id', isEqualTo: actionId)
+          .get();
+      return snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchActionReports(String actionId) async {
+    final db = _db;
+    if (db == null || actionId.isEmpty) return [];
+    try {
+      final snap = await db
+          .collection('actionReports')
+          .where('action_id', isEqualTo: actionId)
+          .get();
+      return snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
+    } catch (_) {
+      return [];
+    }
   }
 
   static Future<void> submitCommunity({
@@ -423,36 +691,37 @@ class BackendService {
     bool ocrMatch = false,
   }) async {
     final komId = 'KOM-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
-    DemoSession.moderationCommunities.insert(0, {
+    final uid = _auth?.currentUser?.uid ?? '';
+    final payload = <String, dynamic>{
       'id': komId,
       'community_id': komId,
+      'owner_uid': uid,
       'name': name,
       'nama_komunitas': name,
+      'kategori': category,
       'loc': address,
-      'pic': '${DemoSession.current.name} • Baru saja',
+      'alamat_posko': address,
+      'pic': '${DemoSession.current.name} • ${formatNowLabel()}',
+      'pic_name': DemoSession.current.name,
+      'no_wa_komunitas': whatsappAdmin,
       'desc': description,
+      'deskripsi': description,
+      'bank_atau_ewallet': bankName,
+      'nomor_rekening': bankAccount,
+      'nama_pemilik_rekening': bankOwner,
       'docs': ['KTP Ketua', 'Selfie KYC', 'Rekening $bankName'],
       'ocr_nama_terbaca': ocrName,
       'ocr_match': ocrMatch,
       'status_verifikasi': 'pending',
-    });
+    };
+    DemoSession.myCommunity = payload;
+    DemoSession.moderationCommunities.insert(0, payload);
 
     final db = _db;
-    final uid = _auth?.currentUser?.uid;
-    if (db == null || uid == null) return;
+    if (db == null || uid.isEmpty) return;
     try {
       await db.collection('communities').doc(komId).set({
-        'community_id': komId,
-        'owner_uid': uid,
-        'nama_komunitas': name,
-        'kategori': category,
-        'deskripsi': description,
-        'no_wa_komunitas': whatsappAdmin,
-        'alamat_posko': address,
-        'bank_atau_ewallet': bankName,
-        'nomor_rekening': bankAccount,
-        'nama_pemilik_rekening': bankOwner,
-        'status_verifikasi': 'pending',
+        ...payload,
         'created_at': FieldValue.serverTimestamp(),
       });
       await db.collection('communities').doc(komId).collection('kyc').doc('data').set({
@@ -469,27 +738,42 @@ class BackendService {
     required String description,
     int targetAmount = 0,
     int targetVolunteers = 0,
-    String location = 'Indonesia',
+    String location = '-',
     String eventDate = 'Segera',
+    List<String>? sdgTags,
     String? groupWaLink,
   }) async {
     final aksId = 'AKS-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
     final tipeAksi = type == 'donation' ? 'donasi' : 'volunteer';
-    final sdg = type == 'donation' ? 'SDG 1' : 'SDG 12';
-    final payload = {
+    final resolvedSdg = (sdgTags != null && sdgTags.isNotEmpty)
+        ? sdgTags
+        : [type == 'donation' ? 'SDG 1' : 'SDG 12'];
+    final comm = DemoSession.myCommunity;
+    final orgName = (comm?['nama_komunitas'] ?? DemoSession.current.name).toString();
+    final commId = (comm?['community_id'] ?? '').toString();
+    final uid = _auth?.currentUser?.uid ?? '';
+
+    final payload = <String, dynamic>{
       'id': aksId,
       'action_id': aksId,
+      'owner_uid': uid,
+      'community_id': commId,
       'type': type,
       'tipe_aksi': tipeAksi,
       'tag': type == 'donation' ? 'Kampanye Donasi' : 'Volunteer + Lapangan',
       'title': title,
       'judul': title,
       'judul_lower': title.toLowerCase(),
-      'organizer': DemoSession.current.name,
-      'nama_komunitas': DemoSession.current.name,
-      'komunitas_terverifikasi': true,
-      'sdg_tags': [sdg],
-      'kategori_sdg': [sdg],
+      'organizer': orgName,
+      'nama_komunitas': orgName,
+      'pic_name': DemoSession.current.name,
+      'pic_phone': DemoSession.current.phone,
+      'bank_info': comm != null
+          ? '${comm['bank_atau_ewallet'] ?? ''} ${comm['nomor_rekening'] ?? ''} • a.n. ${comm['nama_pemilik_rekening'] ?? ''}'
+          : '',
+      'komunitas_terverifikasi': comm?['status_verifikasi'] == 'verified',
+      'sdg_tags': resolvedSdg,
+      'kategori_sdg': resolvedSdg,
       'target_amount': targetAmount,
       'target_dana': targetAmount,
       'collected_amount': 0,
@@ -527,34 +811,78 @@ class BackendService {
   }
 
   static Future<void> submitTransparencyReport({
-    String actionId = 'default_action',
+    String? actionId,
     required String title,
     required String summary,
     required String reportDate,
+    int photoCount = 0,
   }) async {
+    final resolvedActionId = actionId ??
+        (DemoSession.activeCampaign?['action_id'] ??
+                DemoSession.activeCampaign?['id'] ??
+                '')
+            .toString();
+    DemoSession.lastReport
+      ..clear()
+      ..addAll({
+        'action_id': resolvedActionId,
+        'judul_laporan': title,
+        'deskripsi_hasil': summary,
+        'tanggal_laporan': reportDate,
+        'photo_count': photoCount,
+      });
+
     final db = _db;
     if (db == null) return;
     try {
       await db.collection('actionReports').add({
-        'action_id': actionId,
+        'action_id': resolvedActionId,
         'judul_laporan': title,
         'deskripsi_hasil': summary,
         'tanggal_laporan': reportDate,
+        'photo_count': photoCount,
         'created_at': FieldValue.serverTimestamp(),
       });
     } catch (_) {}
   }
 
-  static Future<void> updateStatus(String collection, String id, String status) async {
+  static Future<void> updateStatus(
+    String collection,
+    String id,
+    String status, {
+    String? note,
+    String? actionId,
+    int? donationAmount,
+  }) async {
     final mappedCollection = collection == 'campaigns' ? 'actions' : collection;
     DemoSession.resolveModeration(collection, id, status);
     final db = _db;
-    if (db == null) return;
+    if (db == null || id.isEmpty) return;
     try {
       final field = mappedCollection == 'communities'
           ? 'status_verifikasi'
           : (mappedCollection == 'donations' ? 'status_transaksi' : 'status');
-      await db.collection(mappedCollection).doc(id).update({field: status});
+      final updates = <String, dynamic>{
+        field: status,
+        'updated_at': FieldValue.serverTimestamp(),
+      };
+      if (mappedCollection == 'donations') updates['status'] = status;
+      if (note != null && note.isNotEmpty) {
+        updates['catatan_revisi'] = note;
+      }
+      await db.collection(mappedCollection).doc(id).update(updates);
+
+      if (mappedCollection == 'donations' &&
+          status == 'verified' &&
+          actionId != null &&
+          actionId.isNotEmpty &&
+          donationAmount != null &&
+          donationAmount > 0) {
+        await db.collection('actions').doc(actionId).update({
+          'collected_amount': FieldValue.increment(donationAmount),
+          'dana_terkumpul': FieldValue.increment(donationAmount),
+        });
+      }
     } catch (_) {}
   }
 
@@ -568,12 +896,26 @@ class BackendService {
             : (colName == 'donations' ? 'status_transaksi' : 'status');
         final val = colName == 'donations' ? 'menunggu_konfirmasi' : 'pending';
         final snap = await db.collection(colName).where(field, isEqualTo: val).get();
-        if (snap.docs.isNotEmpty) {
-          return snap.docs.map((d) => d.data()).toList();
+        final list = snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
+        if (colName == 'actions') {
+          DemoSession.moderationActions
+            ..clear()
+            ..addAll(list);
+        } else if (colName == 'donations') {
+          DemoSession.moderationDonations
+            ..clear()
+            ..addAll(list);
+        } else if (colName == 'communities') {
+          DemoSession.moderationCommunities
+            ..clear()
+            ..addAll(list);
         }
+        return list;
       } catch (_) {}
     }
-    if (collection == 'campaigns') return List.from(DemoSession.moderationActions);
+    if (collection == 'campaigns' || collection == 'actions') {
+      return List.from(DemoSession.moderationActions);
+    }
     if (collection == 'donations') return List.from(DemoSession.moderationDonations);
     if (collection == 'communities') return List.from(DemoSession.moderationCommunities);
     return [];
@@ -590,9 +932,11 @@ class BackendService {
             .collection('actions')
             .where('status', isEqualTo: 'approved')
             .get();
-        if (snap.docs.isNotEmpty) {
-          return snap.docs.map((d) => d.data()).toList();
-        }
+        final list = snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
+        DemoSession.localCampaigns
+          ..clear()
+          ..addAll(list);
+        return list;
       } catch (_) {}
     }
     return defaultCampaigns;

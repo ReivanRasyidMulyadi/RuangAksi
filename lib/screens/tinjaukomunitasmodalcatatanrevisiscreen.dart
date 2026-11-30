@@ -16,12 +16,11 @@ class TinjauKomunitasModalCatatanRevisiScreen extends StatefulWidget {
 class _TinjauKomunitasModalCatatanRevisiScreenState
     extends State<TinjauKomunitasModalCatatanRevisiScreen> {
   int _reasonIdx = 0;
-  final _noteCtrl = TextEditingController(
-      text: 'Mohon unggah ulang foto Akta Kemenkumham halaman 1-3 dengan pencahayaan jelas tanpa pantulan cahaya.');
+  final _noteCtrl = TextEditingController();
 
   final _reasons = const [
     'Dokumen legalitas / KTP tidak terbaca atau buram',
-    'Nama pemilik rekening tidak sesuai dengan nama entitas yayasan',
+    'Nama pemilik rekening tidak sesuai dengan nama penanggung jawab',
     'Alamat domisili atau sekretariat tidak valid / tidak lengkap',
     'Lainnya',
   ];
@@ -34,6 +33,13 @@ class _TinjauKomunitasModalCatatanRevisiScreenState
 
   @override
   Widget build(BuildContext context) {
+    final args = ModalRoute.of(context)?.settings.arguments;
+    final Map<String, dynamic> item = args is Map<String, dynamic>
+        ? args
+        : (DemoSession.activeModerationItem ?? {});
+    final id = (item['id'] ?? item['community_id'] ?? DemoSession.activeModerationId ?? '').toString();
+    final name = (item['nama_komunitas'] ?? item['name'] ?? 'Komunitas ini').toString();
+
     return Scaffold(
       backgroundColor: const Color(0xFF4B5563),
       appBar: const RuangAksiAppBar(title: 'Tinjau Berkas Komunitas'),
@@ -50,7 +56,7 @@ class _TinjauKomunitasModalCatatanRevisiScreenState
                     style: raFont(15.5, FontWeight.w700, DesignTokens.textPrimary)),
                 const SizedBox(height: 4),
                 Text(
-                  'Komunitas Yayasan Bahari Lestari akan menerima pemberitahuan otomatis via WhatsApp dan email resmi.',
+                  '$name akan melihat catatan perbaikan ini di halaman Status Komunitas pada aplikasi.',
                   style: raFont(11.5, FontWeight.w400, DesignTokens.textSecondary),
                 ),
                 const SizedBox(height: 12),
@@ -98,6 +104,8 @@ class _TinjauKomunitasModalCatatanRevisiScreenState
                   maxLines: 3,
                   style: raFont(11.5, FontWeight.w400, DesignTokens.textPrimary),
                   decoration: InputDecoration(
+                    hintText: 'Tuliskan berkas atau bagian yang perlu diperbaiki...',
+                    hintStyle: raFont(11, FontWeight.w400, DesignTokens.textSecondary),
                     filled: true,
                     fillColor: DesignTokens.background,
                     border: OutlineInputBorder(
@@ -117,11 +125,14 @@ class _TinjauKomunitasModalCatatanRevisiScreenState
                       ])) {
                         return;
                       }
-                      await BackendService.updateStatus(
-                        'communities',
-                        DemoSession.activeModerationId ?? 'KOM-2025-001',
-                        'rejected',
-                      );
+                      if (id.isNotEmpty) {
+                        await BackendService.updateStatus(
+                          'communities',
+                          id,
+                          'rejected',
+                          note: '${_reasons[_reasonIdx]}: ${_noteCtrl.text.trim()}',
+                        );
+                      }
                       if (context.mounted) {
                         Navigator.of(context).pushReplacementNamed(
                             '/dashboard-moderasi-tab-komunitas');

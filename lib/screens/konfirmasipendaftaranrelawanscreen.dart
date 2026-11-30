@@ -10,6 +10,21 @@ class KonfirmasiPendaftaranRelawanScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final args = ModalRoute.of(context)?.settings.arguments;
+    final Map<String, dynamic> reg = args is Map<String, dynamic>
+        ? args
+        : (DemoSession.localRegistrations.isNotEmpty
+            ? DemoSession.localRegistrations.first
+            : {});
+
+    final regId = (reg['reg_id'] ?? '-').toString();
+    final title = (reg['title'] ?? 'Kegiatan Volunteer').toString();
+    final organizer = (reg['organizer'] ?? '-').toString();
+    final division = (reg['divisi_pilihan'] ?? reg['division'] ?? '-').toString();
+    final schedule = (reg['schedule'] ?? '-').toString();
+    final location = (reg['location'] ?? '-').toString();
+    final phone = (reg['no_wa'] ?? DemoSession.current.phone).toString();
+
     return Scaffold(
       backgroundColor: DesignTokens.background,
       appBar: const RuangAksiAppBar(title: 'Konfirmasi Pendaftaran'),
@@ -55,12 +70,14 @@ class KonfirmasiPendaftaranRelawanScreen extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('RNA-VOL-20250518-042',
-                          style: raFont(12, FontWeight.w700, DesignTokens.textSecondary)),
+                      Flexible(
+                        child: Text(regId,
+                            overflow: TextOverflow.ellipsis,
+                            style: raFont(12, FontWeight.w700, DesignTokens.textSecondary)),
+                      ),
                       InkWell(
                         onTap: () {
-                          Clipboard.setData(
-                              const ClipboardData(text: 'RNA-VOL-20250518-042'));
+                          Clipboard.setData(ClipboardData(text: regId));
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(content: Text('Kode pendaftaran disalin')),
                           );
@@ -71,19 +88,18 @@ class KonfirmasiPendaftaranRelawanScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Text('Aksi Tanam 1.000 Mangrove & Bersih Pantai Muara',
+                  Text(title,
                       style: raFont(14, FontWeight.w700, DesignTokens.textPrimary)),
-                  Text('Komunitas Hijau Lestari',
+                  Text(organizer,
                       style: raFont(11.5, FontWeight.w500, DesignTokens.textSecondary)),
                   const Divider(height: 20),
-                  _detailRow('Divisi Terpilih', 'Divisi Logistik'),
+                  _detailRow('Divisi Terpilih', division),
                   const SizedBox(height: 8),
-                  _detailRow('Jadwal Aksi', 'Minggu, 18 Mei 2025 • 07.30 - 13.00 WIB'),
+                  _detailRow('Jadwal Aksi', schedule),
                   const SizedBox(height: 8),
-                  _detailRow('Lokasi', 'Kawasan Ekowisata Mangrove PIK'),
+                  _detailRow('Lokasi', location),
                   const SizedBox(height: 8),
-                  _detailRow('Kontak Relawan',
-                      '${DemoSession.current.name} (${DemoSession.current.phone})'),
+                  _detailRow('Kontak Relawan', '${DemoSession.current.name} ($phone)'),
                 ],
               ),
             ),

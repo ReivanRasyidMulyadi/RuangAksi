@@ -1,14 +1,57 @@
 /// <code-connect file="Figma" node-id="2601-3594" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/backend_service.dart';
+import '../services/demo_session.dart';
 import '../widgets/profil_shared.dart';
 import '../widgets/ruang_aksi_components.dart';
 
-class ProfilKomunitasTerverifikasiScreen extends StatelessWidget {
+class ProfilKomunitasTerverifikasiScreen extends StatefulWidget {
   const ProfilKomunitasTerverifikasiScreen({super.key});
 
   @override
+  State<ProfilKomunitasTerverifikasiScreen> createState() =>
+      _ProfilKomunitasTerverifikasiScreenState();
+}
+
+class _ProfilKomunitasTerverifikasiScreenState
+    extends State<ProfilKomunitasTerverifikasiScreen> {
+  Map<String, dynamic> _stats = {};
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStats();
+  }
+
+  Future<void> _loadStats() async {
+    final res = await BackendService.fetchCommunityStats();
+    if (mounted) {
+      setState(() {
+        _stats = res;
+        _loading = false;
+      });
+    }
+  }
+
+  String _formatRp(int amount) {
+    final s = amount.toString();
+    final buf = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
+      buf.write(s[i]);
+    }
+    return 'Rp $buf';
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final user = DemoSession.current;
+    final community =
+        (_stats['community'] as Map<String, dynamic>?) ?? DemoSession.myCommunity;
+    final statusVerif = community?['status_verifikasi']?.toString() ?? 'none';
+
     return Scaffold(
       backgroundColor: DesignTokens.background,
       bottomNavigationBar: const RuangAksiBottomNav(currentIndex: 2),
@@ -16,30 +59,62 @@ class ProfilKomunitasTerverifikasiScreen extends StatelessWidget {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         elevation: 0,
-        automaticallyImplyLeading: false,
-        title: Text('Profil', style: raFont(16, FontWeight.w700, DesignTokens.textPrimary)),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: DesignTokens.textPrimary, size: 20),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: Text('Profil Komunitas',
+            style: raFont(16, FontWeight.w700, DesignTokens.textPrimary)),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            ProfileUserCard(
-              location: 'Jakarta Utara, DKI Jakarta',
-              bio: 'Aktif berkontribusi untuk pelestarian pesisir muara dan pendidikan adik-adik di daerah marjinal pesisir Jakarta.',
-              roleBadges: [
-                _roleChip('Admin Komunitas', const Color(0xFFECFDF3), const Color(0xFF356A3D)),
-                _roleChip('Relawan Aktif', const Color(0xFFE0F2FE), const Color(0xFF0369A1)),
-                _roleChip('SDG 13 & 14', const Color(0xFFFFF4E5), const Color(0xFFB45309)),
+      body: RefreshIndicator(
+        onRefresh: _loadStats,
+        color: const Color(0xFF356A3D),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              ProfileUserCard(
+                location: user.domicile,
+                bio: user.bio,
+                roleBadges: [
+                  if (community != null)
+                    _roleChip(
+                      statusVerif == 'verified' ? 'Admin Komunitas' : 'Pengelola Komunitas',
+                      const Color(0xFFECFDF3),
+                      const Color(0xFF356A3D),
+                    ),
+                  if (user.interests.isNotEmpty)
+                    _roleChip(
+                      user.interests.first,
+                      const Color(0xFFFFF4E5),
+                      const Color(0xFFB45309),
+                    ),
+                ],
+                onEdit: () async {
+                  await Navigator.of(context).pushNamed('/edit-profil-lengkap');
+                  if (mounted) setState(() {});
+                },
+              ),
+              const SizedBox(height: 14),
+              if (_loading && community == null)
+                const SectionCard(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                )
+              else if (community == null)
+                _buildNoCommunityCard(context)
+              else ...[
+                _buildMyCommunityCard(context, community, statusVerif),
+                const SizedBox(height: 14),
+                _buildActivityNotifications(context),
               ],
-              onEdit: () => Navigator.of(context).pushNamed('/edit-profil-lengkap'),
-            ),
-            const SizedBox(height: 14),
-            _buildMyCommunityCard(context),
-            const SizedBox(height: 14),
-            _buildActivityNotifications(),
-            const SizedBox(height: 14),
-            const ProfilePreferencesSection(includeCommunitySettings: true),
-          ],
+              const SizedBox(height: 14),
+              ProfilePreferencesSection(includeCommunitySettings: community != null),
+            ],
+          ),
         ),
       ),
     );
@@ -53,7 +128,51 @@ class ProfilKomunitasTerverifikasiScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildMyCommunityCard(BuildContext context) {
+  Widget _buildNoCommunityCard(BuildContext context) {
+    return SectionCard(
+      child: Column(
+        children: [
+          Text('Belum Ada Komunitas Terdaftar',
+              style: raFont(14, FontWeight.w700, DesignTokens.textPrimary)),
+          const SizedBox(height: 6),
+          Text(
+            'Daftarkan komunitasmu terlebih dahulu untuk mengelola penggalangan dana dan relawan.',
+            textAlign: TextAlign.center,
+            style: raFont(11.5, FontWeight.w400, DesignTokens.textSecondary),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: ElevatedButton.icon(
+              onPressed: () => Navigator.of(context)
+                  .pushNamed('/daftarkan-komunitas-langkah1-profil'),
+              icon: const Icon(Icons.add_circle_outline, size: 17),
+              label: const Text('Daftarkan Komunitas'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF356A3D),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMyCommunityCard(
+      BuildContext context, Map<String, dynamic> community, String statusVerif) {
+    final name = (community['nama_komunitas'] ?? community['name'] ?? '-').toString();
+    final category = (community['kategori'] ?? '-').toString();
+    final loc = (community['alamat_posko'] ?? community['loc'] ?? '-').toString();
+    final actions = (_stats['actions'] as List?) ?? [];
+    final donations = (_stats['donations'] as List?) ?? [];
+    final totalFunds = (_stats['totalFunds'] as int?) ?? 0;
+    final acceptedVol = (_stats['acceptedVolunteers'] as int?) ?? 0;
+    final isVerified = statusVerif == 'verified';
+
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -63,7 +182,13 @@ class ProfilKomunitasTerverifikasiScreen extends StatelessWidget {
             children: [
               Text('Komunitas Saya',
                   style: raFont(14, FontWeight.w700, DesignTokens.textPrimary)),
-              _roleChip('Terverifikasi', const Color(0xFFE0F2FE), const Color(0xFF0369A1)),
+              _roleChip(
+                isVerified
+                    ? 'Terverifikasi'
+                    : (statusVerif == 'rejected' ? 'Perlu Revisi' : 'Menunggu Kurasi'),
+                isVerified ? const Color(0xFFE0F2FE) : const Color(0xFFFFF4E5),
+                isVerified ? const Color(0xFF0369A1) : const Color(0xFFB45309),
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -79,10 +204,12 @@ class ProfilKomunitasTerverifikasiScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Komunitas Hijau Lestari',
+                    Text(name,
                         style: raFont(13.5, FontWeight.w700, DesignTokens.textPrimary)),
-                    Text('Lingkungan & SDG 13 • Jakarta Utara\n245 Relawan Bergabung • 8 Aksi Terlaksana',
-                        style: raFont(11, FontWeight.w400, DesignTokens.textSecondary)),
+                    Text(
+                      '$category • $loc\n$acceptedVol Relawan Diterima • ${actions.length} Aksi',
+                      style: raFont(11, FontWeight.w400, DesignTokens.textSecondary),
+                    ),
                   ],
                 ),
               ),
@@ -91,9 +218,9 @@ class ProfilKomunitasTerverifikasiScreen extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              _miniMetric('Total Dana Terkumpul', 'Rp 48.500.000'),
+              _miniMetric('Total Dana Terkumpul', _formatRp(totalFunds)),
               const SizedBox(width: 8),
-              _miniMetric('Logistik Tersalurkan', '1.240 kg'),
+              _miniMetric('Total Kontribusi', '${donations.length} Donasi'),
             ],
           ),
           const SizedBox(height: 12),
@@ -149,7 +276,13 @@ class ProfilKomunitasTerverifikasiScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildActivityNotifications() {
+  Widget _buildActivityNotifications(BuildContext context) {
+    final pendingVol = (_stats['pendingVolunteers'] as int?) ?? 0;
+    final pendingGoods = (_stats['pendingGoods'] as int?) ?? 0;
+    final actions = (_stats['actions'] as List?) ?? [];
+    final attentionCount =
+        (pendingVol > 0 ? 1 : 0) + (pendingGoods > 0 ? 1 : 0) + (actions.isNotEmpty ? 1 : 0);
+
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,50 +292,99 @@ class ProfilKomunitasTerverifikasiScreen extends StatelessWidget {
             children: [
               Text('Aktivitas Komunitas',
                   style: raFont(14, FontWeight.w700, DesignTokens.textPrimary)),
-              Text('2 Perhatian',
-                  style: raFont(11, FontWeight.w700, const Color(0xFFD97706))),
+              if (attentionCount > 0)
+                Text('$attentionCount Aktivitas',
+                    style: raFont(11, FontWeight.w700, const Color(0xFFD97706))),
             ],
           ),
           const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFF8E6),
+          if (attentionCount == 0)
+            Text(
+              'Belum ada aktivitas komunitas yang perlu ditinjau.',
+              style: raFont(12, FontWeight.w400, DesignTokens.textSecondary),
+            ),
+          if (pendingVol > 0) ...[
+            InkWell(
+              onTap: () => Navigator.of(context)
+                  .pushNamed('/kelola-kontribusi-tab-pendaftar-relawan'),
               borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.group_add_outlined, color: Color(0xFFB45309)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text('3 Pendaftaran Relawan pada aksi "Tanam Mangrove Muara"',
-                      style: raFont(11.5, FontWeight.w600, DesignTokens.textPrimary)),
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF8E6),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                Text('Tinjau Sekarang →',
-                    style: raFont(11, FontWeight.w700, const Color(0xFFB45309))),
-              ],
+                child: Row(
+                  children: [
+                    const Icon(Icons.group_add_outlined, color: Color(0xFFB45309)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text('$pendingVol Pendaftaran Relawan menunggu seleksi',
+                          style: raFont(11.5, FontWeight.w600, DesignTokens.textPrimary)),
+                    ),
+                    Text('Tinjau Sekarang →',
+                        style: raFont(11, FontWeight.w700, const Color(0xFFB45309))),
+                  ],
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFEF2F2),
+            const SizedBox(height: 8),
+          ],
+          if (pendingGoods > 0) ...[
+            InkWell(
+              onTap: () => Navigator.of(context)
+                  .pushNamed('/kelola-kontribusi-tab-donasi-barang'),
               borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.assignment_late_outlined, color: DesignTokens.error),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text('Laporan Pertanggungjawaban (5 Hari Tersisa)',
-                      style: raFont(11.5, FontWeight.w600, DesignTokens.textPrimary)),
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF8E6),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                Text('Unggah Dokumen →',
-                    style: raFont(11, FontWeight.w700, DesignTokens.error)),
-              ],
+                child: Row(
+                  children: [
+                    const Icon(Icons.inventory_2_outlined, color: Color(0xFFB45309)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text('$pendingGoods Donasi Barang menunggu konfirmasi',
+                          style: raFont(11.5, FontWeight.w600, DesignTokens.textPrimary)),
+                    ),
+                    Text('Tinjau Sekarang →',
+                        style: raFont(11, FontWeight.w700, const Color(0xFFB45309))),
+                  ],
+                ),
+              ),
             ),
-          ),
+            const SizedBox(height: 8),
+          ],
+          if (actions.isNotEmpty)
+            InkWell(
+              onTap: () {
+                DemoSession.activeCampaign =
+                    Map<String, dynamic>.from(actions.first as Map);
+                Navigator.of(context).pushNamed('/unggah-laporan-transparansi');
+              },
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF2F2),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.assignment_late_outlined, color: DesignTokens.error),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text('Unggah Laporan Transparansi (LPJ)',
+                          style: raFont(11.5, FontWeight.w600, DesignTokens.textPrimary)),
+                    ),
+                    Text('Unggah Dokumen →',
+                        style: raFont(11, FontWeight.w700, DesignTokens.error)),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );

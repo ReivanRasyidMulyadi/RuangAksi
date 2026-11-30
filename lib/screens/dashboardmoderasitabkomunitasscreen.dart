@@ -26,8 +26,12 @@ class _DashboardModerasiTabKomunitasScreenState
   }
 
   Future<void> _load() async {
-    final rows = await BackendService.fetchModerationQueue('communities');
-    if (mounted) setState(() => _items = rows);
+    final results = await Future.wait([
+      BackendService.fetchModerationQueue('communities'),
+      BackendService.fetchModerationQueue('campaigns'),
+      BackendService.fetchModerationQueue('donations'),
+    ]);
+    if (mounted) setState(() => _items = results[0]);
   }
 
   @override
@@ -43,7 +47,7 @@ class _DashboardModerasiTabKomunitasScreenState
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
-                const ModerasiHeader(activeTab: 0, title: 'Halo, Tim Moderator'),
+                const ModerasiHeader(activeTab: 0, title: 'Antrean Moderasi Komunitas'),
                 const SizedBox(height: 14),
                 if (_items.isEmpty)
                   SectionCard(
@@ -60,17 +64,7 @@ class _DashboardModerasiTabKomunitasScreenState
                 else
                   ..._items.map((item) => Padding(
                         padding: const EdgeInsets.only(bottom: 12),
-                        child: _communityCard(
-                          context,
-                          id: (item['id'] ?? '').toString(),
-                          name: (item['name'] ?? 'Komunitas Baru').toString(),
-                          loc: (item['loc'] ?? item['address'] ?? 'Indonesia').toString(),
-                          pic: (item['pic'] ?? item['whatsapp_admin'] ?? 'Admin').toString(),
-                          desc: (item['desc'] ?? item['description'] ?? '').toString(),
-                          docs: (item['docs'] is List)
-                              ? (item['docs'] as List).map((e) => e.toString()).toList()
-                              : const ['KTP Ketua', 'Selfie KYC', 'Rekening Yayasan'],
-                        ),
+                        child: _communityCard(context, item),
                       )),
               ],
             ),
@@ -80,15 +74,16 @@ class _DashboardModerasiTabKomunitasScreenState
     );
   }
 
-  Widget _communityCard(
-    BuildContext context, {
-    required String id,
-    required String name,
-    required String loc,
-    required String pic,
-    required String desc,
-    required List<String> docs,
-  }) {
+  Widget _communityCard(BuildContext context, Map<String, dynamic> item) {
+    final id = (item['id'] ?? item['community_id'] ?? '').toString();
+    final name = (item['nama_komunitas'] ?? item['name'] ?? '-').toString();
+    final loc = (item['alamat_posko'] ?? item['loc'] ?? '-').toString();
+    final pic = (item['pic'] ?? item['no_wa_komunitas'] ?? '-').toString();
+    final desc = (item['deskripsi'] ?? item['desc'] ?? '').toString();
+    final docs = (item['docs'] is List)
+        ? (item['docs'] as List).map((e) => e.toString()).toList()
+        : const ['KTP Ketua', 'Selfie KYC', 'Rekening'];
+
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -124,8 +119,10 @@ class _DashboardModerasiTabKomunitasScreenState
           const SizedBox(height: 8),
           Text('Diajukan oleh: $pic',
               style: raFont(11, FontWeight.w600, DesignTokens.textPrimary)),
-          const SizedBox(height: 4),
-          Text(desc, style: raFont(11, FontWeight.w400, DesignTokens.textSecondary)),
+          if (desc.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(desc, style: raFont(11, FontWeight.w400, DesignTokens.textSecondary)),
+          ],
           const SizedBox(height: 8),
           Wrap(
             spacing: 6,
@@ -149,8 +146,11 @@ class _DashboardModerasiTabKomunitasScreenState
             child: ElevatedButton(
               onPressed: () async {
                 DemoSession.activeModerationId = id;
-                await Navigator.of(context)
-                    .pushNamed('/tinjau-komunitas-verifikasi-kyc');
+                DemoSession.activeModerationItem = item;
+                await Navigator.of(context).pushNamed(
+                  '/tinjau-komunitas-verifikasi-kyc',
+                  arguments: item,
+                );
                 _load();
               },
               style: ElevatedButton.styleFrom(

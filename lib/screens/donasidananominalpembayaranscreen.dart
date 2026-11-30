@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../design_tokens.dart';
 import '../services/backend_service.dart';
+import '../services/demo_session.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DonasiDanaNominalPembayaranScreen extends StatefulWidget {
@@ -210,6 +211,10 @@ class _DonasiDanaNominalPembayaranScreenState
   }
 
   Widget _buildBankTransferCard() {
+    final c = DemoSession.activeCampaign;
+    final organizer = (c?['organizer'] ?? c?['nama_komunitas'] ?? 'Penyelenggara Kampanye').toString();
+    final bankInfo = (c?['bank_info'] ?? '').toString().trim();
+
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,7 +224,7 @@ class _DonasiDanaNominalPembayaranScreenState
             children: [
               Text('Transfer ke Rekening Resmi',
                   style: raFont(14, FontWeight.w700, DesignTokens.textPrimary)),
-              Text('Verifikasi Instan',
+              Text('Verifikasi Kurator',
                   style: raFont(10.5, FontWeight.w600, const Color(0xFF356A3D))),
             ],
           ),
@@ -233,34 +238,32 @@ class _DonasiDanaNominalPembayaranScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Bank Central Asia (BCA)',
-                    style: raFont(13, FontWeight.w700, const Color(0xFF00529C))),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('8735 0921 4401',
-                        style: raFont(17, FontWeight.w700, DesignTokens.textPrimary,
-                            letterSpacing: 0.5)),
-                    OutlinedButton.icon(
-                      onPressed: () {
-                        Clipboard.setData(const ClipboardData(text: '873509214401'));
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Nomor rekening disalin')),
-                        );
-                      },
-                      icon: const Icon(Icons.copy, size: 14),
-                      label: Text('Salin', style: raFont(11, FontWeight.w600, const Color(0xFF356A3D))),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF356A3D),
-                        side: const BorderSide(color: Color(0xFF356A3D)),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      ),
-                    ),
-                  ],
+                Text(
+                  bankInfo.isNotEmpty
+                      ? bankInfo
+                      : 'Rekening resmi milik penyelenggara akan tampil sesuai berkas komunitas terverifikasi.',
+                  style: raFont(13, FontWeight.w700, DesignTokens.textPrimary),
                 ),
+                const SizedBox(height: 8),
+                if (bankInfo.isNotEmpty)
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: bankInfo));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Info rekening disalin')),
+                      );
+                    },
+                    icon: const Icon(Icons.copy, size: 14),
+                    label: Text('Salin Rekening',
+                        style: raFont(11, FontWeight.w600, const Color(0xFF356A3D))),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF356A3D),
+                      side: const BorderSide(color: Color(0xFF356A3D)),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    ),
+                  ),
                 const SizedBox(height: 6),
-                Text('a.n. Yayasan Lentera Asa',
+                Text('a.n. $organizer',
                     style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
               ],
             ),
@@ -278,7 +281,7 @@ class _DonasiDanaNominalPembayaranScreenState
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Harap sertakan kode unik atau simpan bukti transfer untuk verifikasi cepat oleh tim pengawas komunitas.',
+                    'Harap simpan dan unggah bukti transfer untuk verifikasi oleh kurator RuangAksi.',
                     style: raFont(11, FontWeight.w500, const Color(0xFF92400E)),
                   ),
                 ),

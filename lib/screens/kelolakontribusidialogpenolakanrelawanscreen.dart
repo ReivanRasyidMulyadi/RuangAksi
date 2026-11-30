@@ -1,6 +1,8 @@
 /// <code-connect file="Figma" node-id="2601-6319" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/backend_service.dart';
+import '../services/demo_session.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class KelolaKontribusiDialogPenolakanRelawanScreen extends StatefulWidget {
@@ -30,6 +32,14 @@ class _KelolaKontribusiDialogPenolakanRelawanScreenState
 
   @override
   Widget build(BuildContext context) {
+    final args = ModalRoute.of(context)?.settings.arguments;
+    final Map<String, dynamic> item = args is Map<String, dynamic>
+        ? args
+        : (DemoSession.activeModerationItem ?? {});
+    final regId = (item['reg_id'] ?? item['id'] ?? '').toString();
+    final name = (item['volunteer_name'] ?? 'Calon Relawan').toString();
+    final title = (item['title'] ?? 'Kegiatan Relawan').toString();
+
     return Scaffold(
       backgroundColor: const Color(0xFF4B5563),
       appBar: const RuangAksiAppBar(title: 'Kelola Kontribusi'),
@@ -58,7 +68,7 @@ class _KelolaKontribusiDialogPenolakanRelawanScreenState
                 const SizedBox(height: 4),
                 Center(
                   child: Text(
-                    'Anda akan menolak pendaftaran dari Farhan Maulana untuk kegiatan "Aksi Tanam 1.000 Mangrove".',
+                    'Anda akan menolak pendaftaran dari $name untuk kegiatan "$title".',
                     textAlign: TextAlign.center,
                     style: raFont(11.5, FontWeight.w400, DesignTokens.textSecondary),
                   ),
@@ -122,14 +132,24 @@ class _KelolaKontribusiDialogPenolakanRelawanScreenState
                   width: double.infinity,
                   height: 44,
                   child: ElevatedButton(
-                    onPressed: () {
+                    onPressed: () async {
                       if (_reasonIdx == 3 &&
                           !FormValidator.validate(context, [
                             FormValidator.requiredText(_noteCtrl.text, 'Catatan penolakan', minLength: 10),
                           ])) {
                         return;
                       }
-                      Navigator.of(context).pop();
+                      if (regId.isNotEmpty) {
+                        final reason = _noteCtrl.text.trim().isNotEmpty
+                            ? _noteCtrl.text.trim()
+                            : _reasons[_reasonIdx];
+                        await BackendService.updateVolunteerStatus(
+                          regId: regId,
+                          status: 'ditolak',
+                          reason: reason,
+                        );
+                      }
+                      if (context.mounted) Navigator.of(context).pop();
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: DesignTokens.error,

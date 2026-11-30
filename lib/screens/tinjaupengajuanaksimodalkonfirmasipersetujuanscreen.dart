@@ -9,8 +9,29 @@ class TinjauPengajuanAksiModalKonfirmasiPersetujuanScreen
     extends StatelessWidget {
   const TinjauPengajuanAksiModalKonfirmasiPersetujuanScreen({super.key});
 
+  String _formatRp(int amount) {
+    final s = amount.toString();
+    final buf = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
+      buf.write(s[i]);
+    }
+    return 'Rp $buf';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final args = ModalRoute.of(context)?.settings.arguments;
+    final Map<String, dynamic> item = args is Map<String, dynamic>
+        ? args
+        : (DemoSession.activeModerationItem ?? {});
+
+    final id = (item['id'] ?? item['action_id'] ?? DemoSession.activeModerationId ?? '').toString();
+    final title = (item['title'] ?? item['judul'] ?? '-').toString();
+    final org = (item['organizer'] ?? item['nama_komunitas'] ?? '-').toString();
+    final targetFunds = ((item['target_amount'] ?? item['target_dana'] ?? 0) as num).toInt();
+    final targetVol = ((item['target_volunteers'] ?? item['kuota_maksimal'] ?? 0) as num).toInt();
+
     return Scaffold(
       backgroundColor: const Color(0xFF4B5563),
       appBar: const RuangAksiAppBar(title: 'Tinjau Proposal Aksi'),
@@ -32,7 +53,7 @@ class TinjauPengajuanAksiModalKonfirmasiPersetujuanScreen
                     style: raFont(16, FontWeight.w700, DesignTokens.textPrimary)),
                 const SizedBox(height: 6),
                 Text(
-                  'Aksi "Aksi Tanam 1.000 Mangrove & Konservasi Muara Angke" oleh Yayasan Bahari Lestari akan langsung dipublikasikan ke halaman Beranda.',
+                  'Aksi "$title" oleh $org akan langsung dipublikasikan ke halaman Beranda.',
                   textAlign: TextAlign.center,
                   style: raFont(12, FontWeight.w400, DesignTokens.textSecondary),
                 ),
@@ -45,9 +66,9 @@ class TinjauPengajuanAksiModalKonfirmasiPersetujuanScreen
                   ),
                   child: Column(
                     children: [
-                      _row('ID Aksi', 'AKS-2025-0182'),
-                      _row('Target Donasi', 'Rp 25.000.000'),
-                      _row('Target Relawan', '30 Relawan'),
+                      _row('ID Aksi', id.isEmpty ? '-' : id),
+                      _row('Target Donasi', targetFunds > 0 ? _formatRp(targetFunds) : '-'),
+                      _row('Target Relawan', targetVol > 0 ? '$targetVol Relawan' : '-'),
                     ],
                   ),
                 ),
@@ -57,11 +78,9 @@ class TinjauPengajuanAksiModalKonfirmasiPersetujuanScreen
                   height: 44,
                   child: ElevatedButton(
                     onPressed: () async {
-                      await BackendService.updateStatus(
-                        'actions',
-                        DemoSession.activeModerationId ?? 'AKS-2025-0182',
-                        'approved',
-                      );
+                      if (id.isNotEmpty) {
+                        await BackendService.updateStatus('actions', id, 'approved');
+                      }
                       if (context.mounted) {
                         Navigator.of(context)
                             .pushReplacementNamed('/dashboard-moderasi-tab-aksi');

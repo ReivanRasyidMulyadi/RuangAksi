@@ -14,30 +14,113 @@ class EditProfilLengkapScreen extends StatefulWidget {
 }
 
 class _EditProfilLengkapScreenState extends State<EditProfilLengkapScreen> {
-  final _nameCtrl = TextEditingController(
-      text: DemoSession.current.name == 'Pengguna RuangAksi'
-          ? ''
-          : DemoSession.current.name);
-  final _waCtrl = TextEditingController(
-      text: DemoSession.current.phone == '-'
-          ? ''
-          : DemoSession.current.phone.replaceFirst('+62 ', ''));
-  final _addressCtrl = TextEditingController();
-  final _bioCtrl = TextEditingController(text: DemoSession.current.bio);
-  bool _isFemale = true;
+  late final TextEditingController _nameCtrl;
+  late final TextEditingController _waCtrl;
+  late final TextEditingController _addressCtrl;
+  late final TextEditingController _bioCtrl;
+  late bool _isFemale;
   PickedPhoto? _avatarPhoto;
-  final Set<String> _selectedCategories = {
-    'Lingkungan & SDG 13',
-    'Pendidikan Anak Pesisir',
+  late String _selectedProvince;
+  late String _selectedCity;
+  late final Set<String> _selectedCategories;
+  bool _saving = false;
+
+  static const Map<String, List<String>> _regions = {
+    'DKI Jakarta': [
+      'Jakarta Pusat',
+      'Jakarta Utara',
+      'Jakarta Selatan',
+      'Jakarta Barat',
+      'Jakarta Timur',
+      'Kepulauan Seribu',
+    ],
+    'Jawa Barat': [
+      'Bandung',
+      'Bekasi',
+      'Bogor',
+      'Depok',
+      'Cimahi',
+      'Karawang',
+    ],
+    'Banten': [
+      'Tangerang',
+      'Tangerang Selatan',
+      'Serang',
+      'Cilegon',
+    ],
+    'Jawa Tengah': [
+      'Semarang',
+      'Surakarta',
+      'Magelang',
+      'Purwokerto',
+      'Pekalongan',
+    ],
+    'DI Yogyakarta': [
+      'Yogyakarta',
+      'Sleman',
+      'Bantul',
+      'Kulon Progo',
+      'Gunungkidul',
+    ],
+    'Jawa Timur': [
+      'Surabaya',
+      'Malang',
+      'Sidoarjo',
+      'Gresik',
+      'Banyuwangi',
+    ],
+    'Sumatera Utara': [
+      'Medan',
+      'Binjai',
+      'Deli Serdang',
+      'Pematangsiantar',
+    ],
+    'Sulawesi Selatan': [
+      'Makassar',
+      'Gowa',
+      'Maros',
+      'Parepare',
+    ],
+    'Bali': [
+      'Denpasar',
+      'Badung',
+      'Gianyar',
+      'Buleleng',
+    ],
   };
 
   final _categories = const [
-    'Lingkungan & SDG 13',
-    'Pendidikan Anak Pesisir',
+    'SDG 1: Tanpa Kemiskinan',
+    'SDG 12: Konsumsi Bertanggung Jawab',
+    'SDG 17: Kemitraan',
     'Bantuan Bencana',
-    'Kesehatan Masyarakat',
-    'Pemberdayaan UMKM',
+    'Pendidikan & Sosial',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    final cur = DemoSession.current;
+    _nameCtrl = TextEditingController(
+        text: cur.name == 'Pengguna RuangAksi' ? '' : cur.name);
+    _waCtrl = TextEditingController(
+        text: cur.phone == '-'
+            ? ''
+            : cur.phone.replaceFirst(RegExp(r'^\+?62\s*'), ''));
+    _addressCtrl = TextEditingController(text: cur.address);
+    _bioCtrl = TextEditingController(text: cur.bio);
+    _isFemale = cur.gender != 'Laki-laki';
+    _selectedCategories = Set<String>.from(cur.interests);
+
+    final parts = cur.domicile.split(',').map((e) => e.trim()).toList();
+    if (parts.length >= 2 && _regions.containsKey(parts[1])) {
+      _selectedProvince = parts[1];
+      _selectedCity = parts[0];
+    } else {
+      _selectedProvince = '';
+      _selectedCity = '';
+    }
+  }
 
   @override
   void dispose() {
@@ -46,6 +129,71 @@ class _EditProfilLengkapScreenState extends State<EditProfilLengkapScreen> {
     _addressCtrl.dispose();
     _bioCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickProvince() async {
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          children: _regions.keys
+              .map((prov) => ListTile(
+                    title: Text(prov, style: raFont(13.5, FontWeight.w600, DesignTokens.textPrimary)),
+                    trailing: _selectedProvince == prov
+                        ? const Icon(Icons.check, color: Color(0xFF356A3D))
+                        : null,
+                    onTap: () => Navigator.of(ctx).pop(prov),
+                  ))
+              .toList(),
+        ),
+      ),
+    );
+    if (chosen != null && mounted) {
+      setState(() {
+        _selectedProvince = chosen;
+        final cities = _regions[chosen] ?? [];
+        _selectedCity = cities.isNotEmpty ? cities.first : '';
+      });
+    }
+  }
+
+  Future<void> _pickCity() async {
+    final cities = _regions[_selectedProvince];
+    if (cities == null || cities.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Pilih Provinsi Domisili terlebih dahulu')),
+      );
+      return;
+    }
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          children: cities
+              .map((city) => ListTile(
+                    title: Text(city, style: raFont(13.5, FontWeight.w600, DesignTokens.textPrimary)),
+                    trailing: _selectedCity == city
+                        ? const Icon(Icons.check, color: Color(0xFF356A3D))
+                        : null,
+                    onTap: () => Navigator.of(ctx).pop(city),
+                  ))
+              .toList(),
+        ),
+      ),
+    );
+    if (chosen != null && mounted) {
+      setState(() => _selectedCity = chosen);
+    }
   }
 
   @override
@@ -68,33 +216,49 @@ class _EditProfilLengkapScreenState extends State<EditProfilLengkapScreen> {
                 width: double.infinity,
                 height: 46,
                 child: ElevatedButton.icon(
-                  onPressed: () async {
-                    if (!FormValidator.validate(context, [
-                      FormValidator.requiredText(_nameCtrl.text, 'Nama lengkap', minLength: 3),
-                      FormValidator.whatsapp(_waCtrl.text),
-                      FormValidator.requiredText(_addressCtrl.text, 'Alamat lengkap', minLength: 8),
-                      FormValidator.requiredText(_bioCtrl.text, 'Bio singkat', minLength: 10),
-                      _selectedCategories.isEmpty
-                          ? 'Pilih minimal 1 kategori aksi sosial'
-                          : null,
-                    ])) {
-                      return;
-                    }
-                    await BackendService.updateProfile(
-                      fullName: _nameCtrl.text.trim(),
-                      whatsapp: '+62 ${_waCtrl.text.trim()}',
-                      domicile: 'Jakarta Utara, DKI Jakarta',
-                      bio: _bioCtrl.text.trim(),
-                      avatarBytes: _avatarPhoto?.bytes,
-                    );
-                    if (context.mounted) {
-                      Navigator.of(context)
-                          .pushReplacementNamed('/profil-setelah-disimpan');
-                    }
-                  },
+                  onPressed: _saving
+                      ? null
+                      : () async {
+                          if (!FormValidator.validate(context, [
+                            FormValidator.requiredText(_nameCtrl.text, 'Nama lengkap', minLength: 3),
+                            FormValidator.whatsapp(_waCtrl.text),
+                            _selectedProvince.isEmpty ? 'Pilih provinsi domisili terlebih dahulu' : null,
+                            _selectedCity.isEmpty ? 'Pilih kota/kabupaten terlebih dahulu' : null,
+                            FormValidator.requiredText(_addressCtrl.text, 'Alamat singkat', minLength: 5),
+                            FormValidator.requiredText(_bioCtrl.text, 'Bio singkat', minLength: 10),
+                            _selectedCategories.isEmpty
+                                ? 'Pilih minimal 1 kategori aksi sosial'
+                                : null,
+                          ])) {
+                            return;
+                          }
+                          setState(() => _saving = true);
+                          final digits = _waCtrl.text.replaceAll(RegExp(r'\D'), '');
+                          final waFormatted = digits.startsWith('62')
+                              ? '+$digits'
+                              : '+62 ${digits.replaceFirst(RegExp(r'^0'), '')}';
+                          await BackendService.updateProfile(
+                            fullName: _nameCtrl.text.trim(),
+                            whatsapp: waFormatted,
+                            domicile: '$_selectedCity, $_selectedProvince',
+                            address: _addressCtrl.text.trim(),
+                            bio: _bioCtrl.text.trim(),
+                            gender: _isFemale ? 'Perempuan' : 'Laki-laki',
+                            interests: _selectedCategories.toList(),
+                            avatarBytes: _avatarPhoto?.bytes,
+                          );
+                          if (!mounted) return;
+                          setState(() => _saving = false);
+                          if (context.mounted) {
+                            Navigator.of(context)
+                                .pushReplacementNamed('/profil-setelah-disimpan');
+                          }
+                        },
                   icon: const Icon(Icons.save_outlined, size: 17),
-                  label: Text('Simpan Perubahan',
-                      style: raFont(13.5, FontWeight.w700, Colors.white)),
+                  label: Text(
+                    _saving ? 'Menyimpan...' : 'Simpan Perubahan',
+                    style: raFont(13.5, FontWeight.w700, Colors.white),
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF356A3D),
                     foregroundColor: Colors.white,
@@ -132,7 +296,7 @@ class _EditProfilLengkapScreenState extends State<EditProfilLengkapScreen> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                'Keamanan Terjamin: Data pribadimu terlindungi dengan enkripsi 256-bit dan hanya dibagikan ke koordinator aksi yang telah kamu daftarkan secara resmi.',
+                'Keamanan Terjamin: Data pribadimu terlindungi dan hanya dibagikan ke koordinator aksi yang telah kamu daftarkan secara resmi.',
                 style: raFont(11, FontWeight.w500, const Color(0xFF92400E)),
               ),
             ),
@@ -143,6 +307,7 @@ class _EditProfilLengkapScreenState extends State<EditProfilLengkapScreen> {
   }
 
   Widget _buildAvatarSection() {
+    final existingAvatar = _avatarPhoto?.bytes ?? DemoSession.avatarBytes;
     return SectionCard(
       child: Column(
         children: [
@@ -155,13 +320,16 @@ class _EditProfilLengkapScreenState extends State<EditProfilLengkapScreen> {
               radius: 36,
               backgroundColor: const Color(0xFFECFDF3),
               backgroundImage:
-                  _avatarPhoto != null ? MemoryImage(_avatarPhoto!.bytes) : null,
-              child: _avatarPhoto == null
-                  ? const Text('NP',
-                      style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF356A3D)))
+                  existingAvatar != null ? MemoryImage(existingAvatar) : null,
+              child: existingAvatar == null
+                  ? Text(
+                      DemoSession.initials,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF356A3D),
+                      ),
+                    )
                   : null,
             ),
           ),
@@ -258,9 +426,19 @@ class _EditProfilLengkapScreenState extends State<EditProfilLengkapScreen> {
           Text('Domisili & Lokasi Aksi',
               style: raFont(14, FontWeight.w700, DesignTokens.textPrimary)),
           const SizedBox(height: 10),
-          _readDropdown('Provinsi Domisili', 'DKI Jakarta'),
+          _selectDropdown(
+            'Provinsi Domisili',
+            _selectedProvince.isEmpty ? 'Pilih Provinsi' : _selectedProvince,
+            _selectedProvince.isNotEmpty,
+            _pickProvince,
+          ),
           const SizedBox(height: 10),
-          _readDropdown('Kota / Kabupaten', 'Jakarta Utara'),
+          _selectDropdown(
+            'Kota / Kabupaten',
+            _selectedCity.isEmpty ? 'Pilih Kota / Kabupaten' : _selectedCity,
+            _selectedCity.isNotEmpty,
+            _pickCity,
+          ),
           const SizedBox(height: 10),
           _field('Alamat Singkat', _addressCtrl),
         ],
@@ -268,24 +446,36 @@ class _EditProfilLengkapScreenState extends State<EditProfilLengkapScreen> {
     );
   }
 
-  Widget _readDropdown(String label, String val) {
+  Widget _selectDropdown(
+      String label, String val, bool hasValue, VoidCallback onTap) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: raFont(12, FontWeight.w600, DesignTokens.textPrimary)),
         const SizedBox(height: 5),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          decoration: BoxDecoration(
-            color: DesignTokens.background,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(val, style: raFont(12.5, FontWeight.w600, DesignTokens.textPrimary)),
-              const Icon(Icons.keyboard_arrow_down, size: 18),
-            ],
+        InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            decoration: BoxDecoration(
+              color: DesignTokens.background,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  val,
+                  style: raFont(
+                    12.5,
+                    hasValue ? FontWeight.w600 : FontWeight.w400,
+                    hasValue ? DesignTokens.textPrimary : DesignTokens.textSecondary,
+                  ),
+                ),
+                const Icon(Icons.keyboard_arrow_down, size: 18),
+              ],
+            ),
           ),
         ),
       ],

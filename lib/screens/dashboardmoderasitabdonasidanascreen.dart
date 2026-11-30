@@ -25,8 +25,12 @@ class _DashboardModerasiTabDonasiDanaScreenState
   }
 
   Future<void> _load() async {
-    final rows = await BackendService.fetchModerationQueue('donations');
-    if (mounted) setState(() => _items = rows);
+    final results = await Future.wait([
+      BackendService.fetchModerationQueue('donations'),
+      BackendService.fetchModerationQueue('communities'),
+      BackendService.fetchModerationQueue('campaigns'),
+    ]);
+    if (mounted) setState(() => _items = results[0]);
   }
 
   @override
@@ -59,17 +63,7 @@ class _DashboardModerasiTabDonasiDanaScreenState
                 else
                   ..._items.map((item) => Padding(
                         padding: const EdgeInsets.only(bottom: 12),
-                        child: _transferCard(
-                          context,
-                          donor: (item['donor'] ?? 'Donatur RuangAksi').toString(),
-                          trxId: (item['id'] ?? '').toString(),
-                          program: (item['program'] ?? 'Kampanye Donasi').toString(),
-                          method: (item['method'] ?? item['delivery_method'] ?? 'Transfer Manual')
-                              .toString(),
-                          amount: (item['amount'] is int)
-                              ? 'Rp ${item['amount']}'
-                              : (item['amount'] ?? 'Rp 0').toString(),
-                        ),
+                        child: _transferCard(context, item),
                       )),
               ],
             ),
@@ -79,14 +73,18 @@ class _DashboardModerasiTabDonasiDanaScreenState
     );
   }
 
-  Widget _transferCard(
-    BuildContext context, {
-    required String donor,
-    required String trxId,
-    required String program,
-    required String method,
-    required String amount,
-  }) {
+  Widget _transferCard(BuildContext context, Map<String, dynamic> item) {
+    final trxId = (item['id'] ?? item['donation_id'] ?? '').toString();
+    final donor = (item['donor'] ?? 'Donatur').toString();
+    final program = (item['program'] ?? item['judul_kampanye'] ?? 'Kampanye Donasi').toString();
+    final method =
+        (item['method'] ?? item['metode_penyerahan_barang'] ?? item['delivery_method'] ?? 'Transfer Manual')
+            .toString();
+    final rawAmt = item['nominal'] ?? item['amount'] ?? 0;
+    final amountStr = (item['jenis'] == 'barang' || item['donation_type'] == 'goods')
+        ? (item['detail_barang'] ?? item['items_summary'] ?? rawAmt).toString()
+        : (rawAmt is num ? 'Rp $rawAmt' : rawAmt.toString());
+
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -119,14 +117,16 @@ class _DashboardModerasiTabDonasiDanaScreenState
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(method,
-                        style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
-                    Text(amount,
-                        style: raFont(16, FontWeight.w700, DesignTokens.textPrimary)),
-                  ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(method,
+                          style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
+                      Text(amountStr,
+                          style: raFont(16, FontWeight.w700, DesignTokens.textPrimary)),
+                    ],
+                  ),
                 ),
                 const Icon(Icons.receipt_long, size: 28, color: Color(0xFF356A3D)),
               ],
@@ -142,7 +142,7 @@ class _DashboardModerasiTabDonasiDanaScreenState
                     await _load();
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Bukti transfer ditandai tidak valid')),
+                        const SnackBar(content: Text('Bukti donasi ditandai tidak valid')),
                       );
                     }
                   },
@@ -158,7 +158,11 @@ class _DashboardModerasiTabDonasiDanaScreenState
                 child: ElevatedButton(
                   onPressed: () async {
                     DemoSession.activeModerationId = trxId;
-                    await Navigator.of(context).pushNamed('/validasi-bukti-transfer');
+                    DemoSession.activeModerationItem = item;
+                    await Navigator.of(context).pushNamed(
+                      '/validasi-bukti-transfer',
+                      arguments: item,
+                    );
                     _load();
                   },
                   style: ElevatedButton.styleFrom(

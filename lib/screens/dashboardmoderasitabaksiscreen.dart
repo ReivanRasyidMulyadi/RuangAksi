@@ -25,8 +25,12 @@ class _DashboardModerasiTabAksiScreenState
   }
 
   Future<void> _load() async {
-    final rows = await BackendService.fetchModerationQueue('campaigns');
-    if (mounted) setState(() => _items = rows);
+    final results = await Future.wait([
+      BackendService.fetchModerationQueue('campaigns'),
+      BackendService.fetchModerationQueue('communities'),
+      BackendService.fetchModerationQueue('donations'),
+    ]);
+    if (mounted) setState(() => _items = results[0]);
   }
 
   @override
@@ -59,21 +63,7 @@ class _DashboardModerasiTabAksiScreenState
                 else
                   ..._items.map((item) => Padding(
                         padding: const EdgeInsets.only(bottom: 12),
-                        child: _actionCard(
-                          context,
-                          id: (item['id'] ?? '').toString(),
-                          tag: (item['tag'] ??
-                                  (item['type'] == 'donation'
-                                      ? 'Kampanye Donasi'
-                                      : 'Volunteer + Lapangan'))
-                              .toString(),
-                          title: (item['title'] ?? 'Pengajuan Aksi').toString(),
-                          org: (item['organizer'] ?? 'Komunitas RuangAksi').toString(),
-                          meta: (item['meta'] ??
-                                  '${item['location'] ?? 'Indonesia'} • ${item['event_date'] ?? 'Segera'}')
-                              .toString(),
-                          note: (item['note'] ?? item['description'] ?? '').toString(),
-                        ),
+                        child: _actionCard(context, item),
                       )),
               ],
             ),
@@ -83,15 +73,15 @@ class _DashboardModerasiTabAksiScreenState
     );
   }
 
-  Widget _actionCard(
-    BuildContext context, {
-    required String id,
-    required String tag,
-    required String title,
-    required String org,
-    required String meta,
-    required String note,
-  }) {
+  Widget _actionCard(BuildContext context, Map<String, dynamic> item) {
+    final id = (item['id'] ?? item['action_id'] ?? '').toString();
+    final isDon = item['type'] == 'donation' || item['tipe_aksi'] == 'donasi';
+    final tag = (item['tag'] ?? (isDon ? 'Kampanye Donasi' : 'Volunteer + Lapangan')).toString();
+    final title = (item['title'] ?? item['judul'] ?? '-').toString();
+    final org = (item['organizer'] ?? item['nama_komunitas'] ?? '-').toString();
+    final meta = '${item['location'] ?? item['lokasi_kegiatan'] ?? '-'} • ${item['event_date'] ?? item['tanggal_kegiatan'] ?? 'Segera'}';
+    final note = (item['deskripsi'] ?? item['note'] ?? '').toString();
+
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -117,17 +107,19 @@ class _DashboardModerasiTabAksiScreenState
           Text(org, style: raFont(11.5, FontWeight.w500, DesignTokens.textSecondary)),
           const SizedBox(height: 8),
           Text(meta, style: raFont(11, FontWeight.w500, DesignTokens.textPrimary)),
-          const SizedBox(height: 6),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: DesignTokens.background,
-              borderRadius: BorderRadius.circular(8),
+          if (note.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: DesignTokens.background,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(note,
+                  style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
             ),
-            child: Text(note,
-                style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
-          ),
+          ],
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
@@ -135,7 +127,11 @@ class _DashboardModerasiTabAksiScreenState
             child: ElevatedButton(
               onPressed: () async {
                 DemoSession.activeModerationId = id;
-                await Navigator.of(context).pushNamed('/tinjau-pengajuan-aksi');
+                DemoSession.activeModerationItem = item;
+                await Navigator.of(context).pushNamed(
+                  '/tinjau-pengajuan-aksi',
+                  arguments: item,
+                );
                 _load();
               },
               style: ElevatedButton.styleFrom(

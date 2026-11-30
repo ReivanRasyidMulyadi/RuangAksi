@@ -13,8 +13,13 @@ class _VerificationScreenState extends State<VerificationScreen> {
   final _codeController = TextEditingController();
 
   void _verify() {
-    // TODO: implement verification logic (e.g., call backend API)
-    Navigator.of(context).pushReplacementNamed('/home');
+    if (_codeController.text.trim().length < 4) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Masukkan kode verifikasi yang valid')),
+      );
+      return;
+    }
+    Navigator.of(context).pushReplacementNamed('/beranda');
   }
 
   @override

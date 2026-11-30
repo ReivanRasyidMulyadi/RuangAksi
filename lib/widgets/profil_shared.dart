@@ -23,6 +23,16 @@ class ProfileUserCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final user = DemoSession.current;
+    final effectiveLocation =
+        (location != null && location!.trim().isNotEmpty)
+            ? location!.trim()
+            : user.domicile.trim();
+    final effectiveBio =
+        (bio != null && bio!.trim().isNotEmpty) ? bio!.trim() : user.bio.trim();
+    final effectiveTags = tags.isNotEmpty ? tags : user.interests;
+    final hasPhone = user.phone.trim().isNotEmpty && user.phone.trim() != '-';
+
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -36,11 +46,14 @@ class ProfileUserCard extends StatelessWidget {
                     ? MemoryImage(DemoSession.avatarBytes!)
                     : null,
                 child: DemoSession.avatarBytes == null
-                    ? const Text('NP',
-                        style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF356A3D)))
+                    ? Text(
+                        DemoSession.initials,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF356A3D),
+                        ),
+                      )
                     : null,
               ),
               const SizedBox(width: 12),
@@ -50,19 +63,34 @@ class ProfileUserCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text(DemoSession.current.name,
-                            style: raFont(15, FontWeight.w700, DesignTokens.textPrimary)),
-                        const SizedBox(width: 4),
-                        const Icon(Icons.verified, size: 15, color: Color(0xFF0284C7)),
+                        Flexible(
+                          child: Text(
+                            user.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: raFont(15, FontWeight.w700, DesignTokens.textPrimary),
+                          ),
+                        ),
+                        if (user.uid.isNotEmpty) ...[
+                          const SizedBox(width: 4),
+                          const Icon(Icons.verified, size: 15, color: Color(0xFF0284C7)),
+                        ],
                       ],
                     ),
-                    Text(DemoSession.current.email,
-                        style: raFont(11.5, FontWeight.w400, DesignTokens.textSecondary)),
-                    Text(DemoSession.current.phone,
-                        style: raFont(11.5, FontWeight.w400, DesignTokens.textSecondary)),
-                    if (location != null)
-                      Text(location!,
-                          style: raFont(11, FontWeight.w500, const Color(0xFF356A3D))),
+                    Text(
+                      user.email,
+                      style: raFont(11.5, FontWeight.w400, DesignTokens.textSecondary),
+                    ),
+                    if (hasPhone)
+                      Text(
+                        user.phone,
+                        style: raFont(11.5, FontWeight.w400, DesignTokens.textSecondary),
+                      ),
+                    if (effectiveLocation.isNotEmpty)
+                      Text(
+                        effectiveLocation,
+                        style: raFont(11, FontWeight.w500, const Color(0xFF356A3D)),
+                      ),
                   ],
                 ),
               ),
@@ -72,25 +100,29 @@ class ProfileUserCard extends StatelessWidget {
             const SizedBox(height: 10),
             Wrap(spacing: 6, runSpacing: 6, children: roleBadges),
           ],
-          if (bio != null) ...[
+          if (effectiveBio.isNotEmpty) ...[
             const SizedBox(height: 10),
-            Text(bio!,
-                style: raFont(12, FontWeight.w400, DesignTokens.textSecondary, height: 1.4)),
+            Text(
+              effectiveBio,
+              style: raFont(12, FontWeight.w400, DesignTokens.textSecondary, height: 1.4),
+            ),
           ],
-          if (tags.isNotEmpty) ...[
+          if (effectiveTags.isNotEmpty) ...[
             const SizedBox(height: 10),
             Wrap(
               spacing: 6,
               runSpacing: 6,
-              children: tags
+              children: effectiveTags
                   .map((t) => Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
                           color: const Color(0xFFECFDF3),
                           borderRadius: BorderRadius.circular(999),
                         ),
-                        child: Text(t,
-                            style: raFont(10.5, FontWeight.w600, const Color(0xFF356A3D))),
+                        child: Text(
+                          t,
+                          style: raFont(10.5, FontWeight.w600, const Color(0xFF356A3D)),
+                        ),
                       ))
                   .toList(),
             ),
@@ -108,7 +140,7 @@ class ProfileUserCard extends StatelessWidget {
                 _divider(),
                 _stat(_formatDonationTotal(), 'Donasi (Rp)'),
                 _divider(),
-                _stat('0', 'Sertifikat'),
+                _stat('${_acceptedVolunteerCount()}', 'Diterima'),
               ],
             ),
           ),
@@ -119,8 +151,10 @@ class ProfileUserCard extends StatelessWidget {
             child: OutlinedButton.icon(
               onPressed: onEdit,
               icon: const Icon(Icons.edit_outlined, size: 16),
-              label: Text('Edit Profil Lengkap',
-                  style: raFont(12.5, FontWeight.w600, DesignTokens.textPrimary)),
+              label: Text(
+                'Edit Profil Lengkap',
+                style: raFont(12.5, FontWeight.w600, DesignTokens.textPrimary),
+              ),
               style: OutlinedButton.styleFrom(
                 foregroundColor: DesignTokens.textPrimary,
                 side: const BorderSide(color: Color(0xFFDDE3EC)),
@@ -133,11 +167,18 @@ class ProfileUserCard extends StatelessWidget {
     );
   }
 
+  int _acceptedVolunteerCount() {
+    return DemoSession.localRegistrations
+        .where((r) => (r['status_pendaftaran'] ?? r['status']) == 'diterima')
+        .length;
+  }
+
   String _formatDonationTotal() {
     final total = DemoSession.localDonations.fold<int>(
       0,
-      (sum, d) => sum + ((d['amount'] as num?)?.toInt() ?? 0),
+      (sum, d) => sum + ((d['nominal'] ?? d['amount'] ?? 0) as num).toInt(),
     );
+    if (total >= 1000000) return '${(total / 1000000).toStringAsFixed(1)}Jt';
     if (total >= 1000) return '${(total / 1000).round()}K';
     return '$total';
   }
@@ -179,7 +220,7 @@ class ProfilePreferencesSection extends StatelessWidget {
             _menuTile(
               Icons.account_balance_outlined,
               'Pengaturan Komunitas & Legalitas',
-              'SK Komunitas, rekening yayasan, dan kurator',
+              'Kelola aksi, rekening lembaga, dan kurasi',
               () => Navigator.of(context).pushNamed('/kelola-komunitas-saya-tampilan-rapi'),
             ),
             const Divider(height: 1),
@@ -201,7 +242,7 @@ class ProfilePreferencesSection extends StatelessWidget {
           _menuTile(
             Icons.help_outline_rounded,
             'Pusat Bantuan & Tanya RuangAksi',
-            'FAQ & Layanan Relawan Siaga',
+            'FAQ & Layanan Bantuan Pengguna',
             () => _showHelpCenterSheet(context),
           ),
           const Divider(height: 1),
@@ -214,14 +255,18 @@ class ProfilePreferencesSection extends StatelessWidget {
           const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.logout_rounded, color: DesignTokens.error, size: 20),
-            title: Text('Keluar dari Akun',
-                style: raFont(13, FontWeight.w600, DesignTokens.error)),
+            title: Text(
+              'Keluar dari Akun',
+              style: raFont(13, FontWeight.w600, DesignTokens.error),
+            ),
             trailing: const Icon(Icons.chevron_right, size: 18, color: DesignTokens.error),
             onTap: () async {
               await BackendService.signOut();
               if (context.mounted) {
-                Navigator.of(context)
-                    .pushReplacementNamed('/autentikasi-masuk-akun');
+                Navigator.of(context).pushNamedAndRemoveUntil(
+                  '/autentikasi-masuk-akun',
+                  (route) => false,
+                );
               }
             },
           ),
@@ -240,9 +285,13 @@ class ProfilePreferencesSection extends StatelessWidget {
     );
   }
 
-  void _showSecuritySheet(BuildContext context) {
+  void _showSecuritySheet(BuildContext context) async {
+    final settings = await BackendService.getSecuritySettings();
+    if (!context.mounted) return;
     final pinCtrl = TextEditingController();
-    bool twoFactor = false;
+    bool twoFactor = settings['twoFactor'] == true;
+    final bool hasPin = settings['hasPin'] == true;
+
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -269,7 +318,9 @@ class ProfilePreferencesSection extends StatelessWidget {
                 obscureText: true,
                 maxLength: 6,
                 decoration: InputDecoration(
-                  labelText: 'PIN Keamanan (6 digit)',
+                  labelText: hasPin
+                      ? 'Ubah PIN Keamanan (6 digit)'
+                      : 'Atur PIN Keamanan (6 digit)',
                   filled: true,
                   fillColor: DesignTokens.background,
                   border: OutlineInputBorder(
@@ -282,11 +333,14 @@ class ProfilePreferencesSection extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 title: Text('Verifikasi 2 Langkah (2FA)',
                     style: raFont(13, FontWeight.w600, DesignTokens.textPrimary)),
-                subtitle: Text('Kode OTP tambahan saat login dari perangkat baru',
+                subtitle: Text('Konfirmasi keamanan tambahan pada akun',
                     style: raFont(11, FontWeight.w400, DesignTokens.textSecondary)),
                 value: twoFactor,
                 activeColor: const Color(0xFF356A3D),
-                onChanged: (v) => setModalState(() => twoFactor = v),
+                onChanged: (v) async {
+                  setModalState(() => twoFactor = v);
+                  await BackendService.saveSecuritySettings(twoFactor: v);
+                },
               ),
               const SizedBox(height: 8),
               Row(
@@ -302,7 +356,7 @@ class ProfilePreferencesSection extends StatelessWidget {
                             SnackBar(
                               content: Text(ok
                                   ? 'Link reset sandi dikirim ke ${DemoSession.current.email}'
-                                  : 'Mode demo: gunakan sandi demo1234'),
+                                  : 'Reset sandi tidak tersedia. Pastikan Anda login dengan email terdaftar.'),
                             ),
                           );
                         }
@@ -313,19 +367,25 @@ class ProfilePreferencesSection extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: () {
+                      onPressed: () async {
                         if (!FormValidator.validate(ctx, [
                           FormValidator.digitsOnlyMin(pinCtrl.text, 6, 'PIN Keamanan'),
                         ])) {
                           return;
                         }
-                        Navigator.of(ctx).pop();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Pengaturan keamanan & PIN tersimpan!'),
-                            backgroundColor: Color(0xFF356A3D),
-                          ),
+                        await BackendService.saveSecuritySettings(
+                          pin: pinCtrl.text.trim(),
+                          twoFactor: twoFactor,
                         );
+                        if (ctx.mounted) {
+                          Navigator.of(ctx).pop();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Pengaturan keamanan & PIN berhasil disimpan!'),
+                              backgroundColor: Color(0xFF356A3D),
+                            ),
+                          );
+                        }
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF356A3D),
@@ -362,7 +422,12 @@ class ProfilePreferencesSection extends StatelessWidget {
                 Text('Riwayat Transaksi & Kwitansi Pajak',
                     style: raFont(15, FontWeight.w700, DesignTokens.textPrimary)),
                 const SizedBox(height: 10),
-                if (items.isEmpty)
+                if (snap.connectionState == ConnectionState.waiting && items.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (items.isEmpty)
                   Text('Belum ada transaksi donasi tercatat.',
                       style: raFont(12, FontWeight.w400, DesignTokens.textSecondary))
                 else
@@ -371,13 +436,13 @@ class ProfilePreferencesSection extends StatelessWidget {
                         leading: const Icon(Icons.receipt_long_rounded,
                             color: Color(0xFF356A3D)),
                         title: Text(
-                          (d['title'] ?? 'Donasi RuangAksi').toString(),
+                          (d['judul_kampanye'] ?? d['title'] ?? 'Donasi').toString(),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: raFont(12.5, FontWeight.w600, DesignTokens.textPrimary),
                         ),
                         subtitle: Text(
-                          'Ref: ${d['ref'] ?? 'RA-001'} • ${d['status'] ?? 'verified'}',
+                          'Ref: ${d['donation_id'] ?? d['ref'] ?? '-'} • ${d['status_transaksi'] ?? d['status'] ?? 'menunggu_konfirmasi'}',
                           style: raFont(11, FontWeight.w400, DesignTokens.textSecondary),
                         ),
                       )),
@@ -424,18 +489,23 @@ class ProfilePreferencesSection extends StatelessWidget {
             _faqItem('Bagaimana mendaftarkan komunitas?',
                 'Buka menu Profil → Daftarkan Komunitas, lalu lengkapi profil, rekening, dan dokumen KYC.'),
             _faqItem('Apakah donasi mendapatkan E-Kwitansi?',
-                'Ya, E-Kwitansi resmi tersedia otomatis di tab Aksi Saya setelah donasi terverifikasi.'),
+                'Ya, E-Kwitansi resmi tersedia otomatis di tab Aksi Saya setelah donasi tercatat.'),
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
                 onPressed: () async {
                   final uri = Uri.parse(
-                      'https://wa.me/6281234567890?text=Halo%20Tim%20RuangAksi,%20saya%20butuh%20bantuan');
-                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                      'mailto:support@ruangaksi.id?subject=Bantuan%20Aplikasi%20RuangAksi');
+                  final launched = await launchUrl(uri);
+                  if (!launched && ctx.mounted) {
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                      const SnackBar(content: Text('Hubungi kami melalui email: support@ruangaksi.id')),
+                    );
+                  }
                 },
-                icon: const Icon(Icons.chat_outlined, size: 17),
-                label: const Text('Hubungi Relawan Siaga (WhatsApp)'),
+                icon: const Icon(Icons.mail_outline, size: 17),
+                label: const Text('Hubungi Dukungan (support@ruangaksi.id)'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF356A3D),
                   foregroundColor: Colors.white,

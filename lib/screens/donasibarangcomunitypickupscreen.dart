@@ -1,6 +1,8 @@
 /// <code-connect file="Figma" node-id="2601-2169" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/backend_service.dart';
+import '../services/demo_session.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DonasiBarangComunityPickUpScreen extends StatefulWidget {
@@ -31,14 +33,18 @@ class _DonasiBarangComunityPickUpScreenState
 
   @override
   Widget build(BuildContext context) {
+    final kinds = DemoSession.donationDraft['totalKinds'] ?? 0;
+    final total = DemoSession.donationDraft['totalItems'] ?? 0;
+    final summary = (DemoSession.donationDraft['itemsSummary'] ?? '').toString();
+
     return Scaffold(
       backgroundColor: DesignTokens.background,
       appBar: const RuangAksiAppBar(title: 'Donasi Barang'),
       bottomNavigationBar: StickyBottomBar(
         topLabel: 'Total Item',
-        valueLabel: '2 Jenis • 10 Item',
+        valueLabel: '$kinds Jenis • $total Item',
         buttonText: 'Ajukan Penjemputan',
-        onPressed: () {
+        onPressed: () async {
           if (!FormValidator.validate(context, [
             FormValidator.requiredText(_addressCtrl.text, 'Alamat penjemputan', minLength: 10),
             FormValidator.requiredText(_dateCtrl.text, 'Tanggal penjemputan', minLength: 4),
@@ -47,14 +53,22 @@ class _DonasiBarangComunityPickUpScreenState
           ])) {
             return;
           }
-          Navigator.of(context).pushNamed('/konfirmasi-donasi-barang');
+          final res = await BackendService.submitDonation(
+            donationType: 'goods',
+            deliveryMethod: 'Community Pick-up (${_dateCtrl.text.trim()} ${_timeCtrl.text.trim()})',
+            itemsSummary: summary.isNotEmpty ? summary : 'Paket Barang Donasi',
+            note: '${_addressCtrl.text.trim()} • PIC: ${_picCtrl.text.trim()} • ${_noteCtrl.text.trim()}',
+          );
+          if (context.mounted) {
+            Navigator.of(context).pushNamed('/konfirmasi-donasi-barang', arguments: res);
+          }
         },
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            const CampaignMiniCard(),
+            const CampaignMiniCard(badgeText: 'Donasi Barang'),
             const SizedBox(height: 12),
             const LogisticsSummaryCard(title: 'Daftar Barang Bantuan'),
             const SizedBox(height: 12),
@@ -136,7 +150,7 @@ class _DonasiBarangComunityPickUpScreenState
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    'Khusus area Jabodetabek. Armada relawan melakukan penjemputan rutin setiap hari Selasa, Kamis, dan Sabtu.',
+                    'Armada relawan komunitas akan melakukan penjemputan sesuai jadwal yang disepakati.',
                     style: raFont(11, FontWeight.w500, const Color(0xFF92400E)),
                   ),
                 ),

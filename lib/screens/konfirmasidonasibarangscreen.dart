@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../design_tokens.dart';
+import '../services/demo_session.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class KonfirmasiDonasiBarangScreen extends StatelessWidget {
@@ -9,6 +10,31 @@ class KonfirmasiDonasiBarangScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final args = ModalRoute.of(context)?.settings.arguments;
+    final Map<String, dynamic> donation = args is Map<String, dynamic>
+        ? args
+        : (DemoSession.localDonations.isNotEmpty
+            ? DemoSession.localDonations.first
+            : {});
+
+    final code = (donation['donation_id'] ?? donation['ref'] ?? '-').toString();
+    final campaignTitle = (donation['judul_kampanye'] ??
+            donation['title'] ??
+            DemoSession.activeCampaign?['title'] ??
+            'Kampanye Donasi')
+        .toString();
+    final organizer = (donation['organizer'] ??
+            DemoSession.activeCampaign?['organizer'] ??
+            '-')
+        .toString();
+    final method =
+        (donation['metode_penyerahan_barang'] ?? donation['delivery_method'] ?? 'Drop-off Langsung')
+            .toString();
+    final itemsSummary =
+        (donation['detail_barang'] ?? donation['items_summary'] ?? '-').toString();
+    final location =
+        (DemoSession.activeCampaign?['location'] ?? 'Sesuai alamat posko komunitas').toString();
+
     return Scaffold(
       backgroundColor: DesignTokens.background,
       appBar: const RuangAksiAppBar(title: 'Konfirmasi Pengiriman'),
@@ -48,9 +74,95 @@ class KonfirmasiDonasiBarangScreen extends StatelessWidget {
                   style: raFont(10.5, FontWeight.w700, const Color(0xFFB45309))),
             ),
             const SizedBox(height: 16),
-            _buildDonationReceiptCard(context),
+            SectionCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('KODE DONASI',
+                              style: raFont(10, FontWeight.w600, DesignTokens.textSecondary)),
+                          Text(code,
+                              style: raFont(14, FontWeight.w700, DesignTokens.textPrimary)),
+                        ],
+                      ),
+                      IconButton(
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: code));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Kode donasi disalin')),
+                          );
+                        },
+                        icon: const Icon(Icons.copy, size: 18, color: Color(0xFF356A3D)),
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 20),
+                  Text('Program Kampanye',
+                      style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
+                  const SizedBox(height: 2),
+                  Text(campaignTitle,
+                      style: raFont(13, FontWeight.w700, DesignTokens.textPrimary)),
+                  Text(organizer,
+                      style: raFont(11, FontWeight.w500, DesignTokens.textSecondary)),
+                  const SizedBox(height: 12),
+                  Text('Metode Penyerahan',
+                      style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
+                  const SizedBox(height: 2),
+                  Text(method,
+                      style: raFont(12.5, FontWeight.w700, const Color(0xFF356A3D))),
+                  const Divider(height: 20),
+                  Text('Rincian Barang',
+                      style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
+                  const SizedBox(height: 4),
+                  Text(itemsSummary,
+                      style: raFont(12, FontWeight.w600, DesignTokens.textPrimary)),
+                ],
+              ),
+            ),
             const SizedBox(height: 14),
-            _buildNextStepsCard(),
+            SectionCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.assignment_turned_in_outlined,
+                          size: 18, color: Color(0xFF356A3D)),
+                      const SizedBox(width: 8),
+                      Text('Langkah Penyerahan Barang',
+                          style: raFont(13.5, FontWeight.w700, DesignTokens.textPrimary)),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _step('1', 'Simpan Kode Donasi $code untuk verifikasi oleh petugas posko.'),
+                  const SizedBox(height: 8),
+                  _step('2', 'Pastikan kemasan rapi dan aman sebelum diserahkan.'),
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: DesignTokens.background,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Lokasi Posko Tujuan',
+                            style: raFont(10.5, FontWeight.w600, DesignTokens.textSecondary)),
+                        Text(location,
+                            style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 18),
             SizedBox(
               width: double.infinity,
@@ -95,126 +207,6 @@ class KonfirmasiDonasiBarangScreen extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildDonationReceiptCard(BuildContext context) {
-    return SectionCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('KODE DONASI',
-                      style: raFont(10, FontWeight.w600, DesignTokens.textSecondary)),
-                  Text('RNA-BRG-20260318-104',
-                      style: raFont(14, FontWeight.w700, DesignTokens.textPrimary)),
-                ],
-              ),
-              IconButton(
-                onPressed: () {
-                  Clipboard.setData(
-                      const ClipboardData(text: 'RNA-BRG-20260318-104'));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Kode donasi disalin')),
-                  );
-                },
-                icon: const Icon(Icons.copy, size: 18, color: Color(0xFF356A3D)),
-              ),
-            ],
-          ),
-          const Divider(height: 20),
-          Text('Program Kampanye',
-              style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
-          const SizedBox(height: 2),
-          Text('Bantu Paket Sembako Keluarga Prasejahtera Pesisir',
-              style: raFont(13, FontWeight.w700, DesignTokens.textPrimary)),
-          Text('Yayasan Lentera Asa • Muara Gembong',
-              style: raFont(11, FontWeight.w500, DesignTokens.textSecondary)),
-          const SizedBox(height: 12),
-          Text('Metode Penyerahan',
-              style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
-          const SizedBox(height: 2),
-          Text('Drop-off Langsung ke Posko',
-              style: raFont(12.5, FontWeight.w700, const Color(0xFF356A3D))),
-          const Divider(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Beras Premium',
-                  style: raFont(12, FontWeight.w500, DesignTokens.textPrimary)),
-              Text('4 Karung (20 kg)',
-                  style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Minyak Goreng Higienis',
-                  style: raFont(12, FontWeight.w500, DesignTokens.textPrimary)),
-              Text('6 Botol (6 Liter)',
-                  style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
-            ],
-          ),
-          const Divider(height: 18),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Total Kuantitas',
-                  style: raFont(12.5, FontWeight.w700, DesignTokens.textPrimary)),
-              Text('10 Unit',
-                  style: raFont(13.5, FontWeight.w700, const Color(0xFF356A3D))),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNextStepsCard() {
-    return SectionCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.assignment_turned_in_outlined,
-                  size: 18, color: Color(0xFF356A3D)),
-              const SizedBox(width: 8),
-              Text('Langkah Penyerahan Barang',
-                  style: raFont(13.5, FontWeight.w700, DesignTokens.textPrimary)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _step('1', 'Simpan Kode Donasi RNA-BRG-20260318-104 untuk verifikasi tugas oleh petugas posko.'),
-          const SizedBox(height: 8),
-          _step('2', 'Pastikan kemasan sudah rapi, terbungkus aman sebelum diserahkan.'),
-          const SizedBox(height: 8),
-          _step('3', 'Estimasi waktu drop-off mulai pukul 08:00 - 18:00 WIB.'),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: DesignTokens.background,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Lokasi Posko Tujuan',
-                    style: raFont(10.5, FontWeight.w600, DesignTokens.textSecondary)),
-                Text('Balai Warga RW 04, Muara Gembong, Bekasi',
-                    style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

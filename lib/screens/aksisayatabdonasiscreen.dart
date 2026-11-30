@@ -25,11 +25,30 @@ class _AksiSayaTabDonasiScreenState extends State<AksiSayaTabDonasiScreen> {
   }
 
   Future<void> _load() async {
-    final rows = await BackendService.fetchDonations();
-    if (mounted) setState(() => _donations = rows);
+    final results = await Future.wait([
+      BackendService.fetchDonations(),
+      BackendService.fetchVolunteerRegistrations(),
+    ]);
+    if (mounted) setState(() => _donations = results[0]);
+  }
+
+  String _formatRp(int amount) {
+    final s = amount.toString();
+    final buf = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
+      buf.write(s[i]);
+    }
+    return 'Rp $buf';
   }
 
   void _showReceiptDialog(Map<String, dynamic> d) {
+    final ref = (d['donation_id'] ?? d['ref'] ?? d['id'] ?? '-').toString();
+    final title = (d['judul_kampanye'] ?? d['title'] ?? 'Donasi').toString();
+    final isGoods = d['jenis'] == 'barang' || d['donation_type'] == 'goods';
+    final amount = ((d['nominal'] ?? d['amount'] ?? 0) as num).toInt();
+    final status = (d['status_transaksi'] ?? d['status'] ?? 'menunggu_konfirmasi').toString();
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -39,15 +58,19 @@ class _AksiSayaTabDonasiScreenState extends State<AksiSayaTabDonasiScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('No. Ref: ${d['ref'] ?? 'RA-DN-98421'}',
+            Text('No. Ref: $ref',
                 style: raFont(12, FontWeight.w700, const Color(0xFF356A3D))),
             const SizedBox(height: 6),
-            Text(d['title']?.toString() ?? 'Bantu Paket Sembako',
+            Text(title,
                 style: raFont(13, FontWeight.w600, DesignTokens.textPrimary)),
             const SizedBox(height: 6),
-            Text('Nominal: Rp ${d['amount'] ?? 50000}',
-                style: raFont(12.5, FontWeight.w700, DesignTokens.textPrimary)),
-            Text('Status: ${d['status'] ?? 'verified'}',
+            Text(
+              isGoods
+                  ? 'Barang: ${d['detail_barang'] ?? d['items_summary'] ?? '-'}'
+                  : 'Nominal: ${_formatRp(amount)}',
+              style: raFont(12.5, FontWeight.w700, DesignTokens.textPrimary),
+            ),
+            Text('Status: $status',
                 style: raFont(11.5, FontWeight.w500, DesignTokens.textSecondary)),
           ],
         ),
@@ -64,9 +87,11 @@ class _AksiSayaTabDonasiScreenState extends State<AksiSayaTabDonasiScreen> {
   @override
   Widget build(BuildContext context) {
     final items = _donations.where((d) {
-      if (_filterIdx == 1) return d['donation_type'] == 'money';
-      if (_filterIdx == 2) return d['donation_type'] == 'goods';
-      if (_filterIdx == 3) return d['status'] == 'pending';
+      final isGoods = d['jenis'] == 'barang' || d['donation_type'] == 'goods';
+      final st = (d['status_transaksi'] ?? d['status'] ?? '').toString();
+      if (_filterIdx == 1) return !isGoods;
+      if (_filterIdx == 2) return isGoods;
+      if (_filterIdx == 3) return st == 'pending' || st == 'menunggu_konfirmasi';
       return true;
     }).toList();
 
@@ -215,9 +240,12 @@ class _AksiSayaTabDonasiScreenState extends State<AksiSayaTabDonasiScreen> {
   }
 
   Widget _buildVerifiedDanaCard(Map<String, dynamic> d) {
-    final isGoods = d['donation_type'] == 'goods';
-    final status = d['status']?.toString() ?? 'verified';
-    final amount = d['amount'] ?? 50000;
+    final isGoods = d['jenis'] == 'barang' || d['donation_type'] == 'goods';
+    final status = (d['status_transaksi'] ?? d['status'] ?? 'menunggu_konfirmasi').toString();
+    final isVerified = status == 'verified' || status == 'diterima';
+    final isRejected = status == 'rejected' || status == 'ditolak';
+    final amount = ((d['nominal'] ?? d['amount'] ?? 0) as num).toInt();
+
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -231,16 +259,22 @@ class _AksiSayaTabDonasiScreenState extends State<AksiSayaTabDonasiScreen> {
                 const Color(0xFFB45309),
               ),
               _chip(
-                status == 'pending' ? 'Menunggu Konfirmasi' : 'Terverifikasi',
-                status == 'pending' ? const Color(0xFFE0F2FE) : const Color(0xFFECFDF3),
-                status == 'pending' ? const Color(0xFF0369A1) : const Color(0xFF356A3D),
+                isVerified
+                    ? 'Terverifikasi'
+                    : (isRejected ? 'Ditolak' : 'Menunggu Konfirmasi'),
+                isVerified
+                    ? const Color(0xFFECFDF3)
+                    : (isRejected ? const Color(0xFFFEF2F2) : const Color(0xFFE0F2FE)),
+                isVerified
+                    ? const Color(0xFF356A3D)
+                    : (isRejected ? DesignTokens.error : const Color(0xFF0369A1)),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          Text(d['title']?.toString() ?? 'Bantu Paket Sembako Keluarga Prasejahtera Pesisir',
+          Text((d['judul_kampanye'] ?? d['title'] ?? 'Donasi Kampanye').toString(),
               style: raFont(13.5, FontWeight.w700, DesignTokens.textPrimary)),
-          Text(d['organizer']?.toString() ?? 'Yayasan Lentera Asa',
+          Text((d['organizer'] ?? '-').toString(),
               style: raFont(11, FontWeight.w500, DesignTokens.textSecondary)),
           const SizedBox(height: 10),
           Container(
@@ -252,23 +286,27 @@ class _AksiSayaTabDonasiScreenState extends State<AksiSayaTabDonasiScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(isGoods ? 'Barang' : 'Nominal Donasi',
-                        style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
-                    Text(
-                      isGoods ? (d['items_summary']?.toString() ?? 'Paket Logistik') : 'Rp $amount',
-                      style: raFont(14, FontWeight.w700, const Color(0xFF356A3D)),
-                    ),
-                  ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(isGoods ? 'Barang' : 'Nominal Donasi',
+                          style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
+                      Text(
+                        isGoods
+                            ? (d['detail_barang'] ?? d['items_summary'] ?? '-').toString()
+                            : _formatRp(amount),
+                        style: raFont(13.5, FontWeight.w700, const Color(0xFF356A3D)),
+                      ),
+                    ],
+                  ),
                 ),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text('Waktu Transaksi',
                         style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
-                    Text(d['time']?.toString() ?? '18 Mei 2025 • 10:42 WIB',
+                    Text((d['time'] ?? 'Baru saja').toString(),
                         style: raFont(11, FontWeight.w600, DesignTokens.textPrimary)),
                   ],
                 ),
@@ -279,7 +317,7 @@ class _AksiSayaTabDonasiScreenState extends State<AksiSayaTabDonasiScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('No. Ref: ${d['ref'] ?? 'RA-DN-98421'}',
+              Text('No. Ref: ${d['donation_id'] ?? d['ref'] ?? d['id'] ?? '-'}',
                   style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
               OutlinedButton(
                 onPressed: () => _showReceiptDialog(d),

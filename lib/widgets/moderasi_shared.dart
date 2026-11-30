@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/backend_service.dart';
 import '../services/demo_session.dart';
 import 'ruang_aksi_components.dart';
 
@@ -40,8 +41,24 @@ class ModerasiHeader extends StatelessWidget {
                 color: const Color(0xFFECFDF3),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Text('Moderator Sistem',
+              child: Text('Admin / Kurator',
                   style: raFont(10, FontWeight.w700, const Color(0xFF356A3D))),
+            ),
+            const SizedBox(width: 6),
+            IconButton(
+              tooltip: 'Keluar',
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              icon: const Icon(Icons.logout_rounded, size: 19, color: DesignTokens.error),
+              onPressed: () async {
+                await BackendService.signOut();
+                if (context.mounted) {
+                  Navigator.of(context).pushNamedAndRemoveUntil(
+                    '/autentikasi-masuk-akun',
+                    (route) => false,
+                  );
+                }
+              },
             ),
           ],
         ),
@@ -54,7 +71,7 @@ class ModerasiHeader extends StatelessWidget {
             const SizedBox(width: 8),
             _statCard('${DemoSession.moderationActions.length}', 'Aksi pending\nmenunggu kurasi'),
             const SizedBox(width: 8),
-            _statCard('${DemoSession.moderationDonations.length}', 'Bukti transfer\nmenunggu validasi'),
+            _statCard('${DemoSession.moderationDonations.length}', 'Bukti donasi\nmenunggu validasi'),
           ],
         ),
         const SizedBox(height: 12),
@@ -70,7 +87,7 @@ class ModerasiHeader extends StatelessWidget {
                   '/dashboard-moderasi-tab-komunitas'),
               _tab(context, 1, 'Aksi (${DemoSession.moderationActions.length})',
                   '/dashboard-moderasi-tab-aksi'),
-              _tab(context, 2, 'Donasi Dana (${DemoSession.moderationDonations.length})',
+              _tab(context, 2, 'Donasi (${DemoSession.moderationDonations.length})',
                   '/dashboard-moderasi-tab-donasi-dana'),
             ],
           ),

@@ -16,9 +16,9 @@ class _DaftarRelawanScreenState extends State<DaftarRelawanScreen> {
   final _waCtrl = TextEditingController(
       text: DemoSession.current.phone == '-'
           ? ''
-          : DemoSession.current.phone.replaceFirst('+62 ', ''));
+          : DemoSession.current.phone.replaceFirst(RegExp(r'^\+?62\s*'), ''));
   final _motivationCtrl = TextEditingController();
-  String _selectedDivision = 'Logistik (Sisa 4 Kuota)';
+  String _selectedDivision = 'Logistik';
   bool _commitTime = true;
   bool _commitGear = true;
 
@@ -31,6 +31,12 @@ class _DaftarRelawanScreenState extends State<DaftarRelawanScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final active = DemoSession.activeCampaign;
+    final tags = ((active?['sdg_tags'] ?? active?['kategori_sdg']) as List?)
+            ?.map((e) => e.toString())
+            .join(' • ') ??
+        'Kegiatan Relawan';
+
     return Scaffold(
       backgroundColor: DesignTokens.background,
       appBar: const RuangAksiAppBar(title: 'Daftar Relawan'),
@@ -49,21 +55,25 @@ class _DaftarRelawanScreenState extends State<DaftarRelawanScreen> {
               onPressed: () async {
                 if (!FormValidator.validate(context, [
                   FormValidator.whatsapp(_waCtrl.text),
-                  FormValidator.requiredText(_motivationCtrl.text, 'Motivasi & Pengalaman', minLength: 20),
+                  FormValidator.requiredText(
+                      _motivationCtrl.text, 'Motivasi & Pengalaman',
+                      minLength: 20),
                   !(_commitTime && _commitGear)
                       ? 'Centang semua pernyataan komitmen relawan terlebih dahulu'
                       : null,
                 ])) {
                   return;
                 }
-                await BackendService.registerVolunteer(
+                final res = await BackendService.registerVolunteer(
                   division: _selectedDivision,
-                  whatsapp: _waCtrl.text,
-                  motivation: _motivationCtrl.text,
+                  whatsapp: _waCtrl.text.trim(),
+                  motivation: _motivationCtrl.text.trim(),
                 );
                 if (context.mounted) {
-                  Navigator.of(context)
-                      .pushNamed('/konfirmasi-pendaftaran-relawan');
+                  Navigator.of(context).pushNamed(
+                    '/konfirmasi-pendaftaran-relawan',
+                    arguments: res,
+                  );
                 }
               },
               style: ElevatedButton.styleFrom(
@@ -90,11 +100,7 @@ class _DaftarRelawanScreenState extends State<DaftarRelawanScreen> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            const CampaignMiniCard(
-              badgeText: 'SDG 13: Iklim • SDG 15',
-              title: 'Aksi Tanam 1.000 Mangrove & Bersih Pantai Muara',
-              organizer: 'Komunitas Hijau Lestari',
-            ),
+            CampaignMiniCard(badgeText: tags),
             const SizedBox(height: 12),
             _buildVolunteerProfileCard(),
             const SizedBox(height: 12),
@@ -114,12 +120,14 @@ class _DaftarRelawanScreenState extends State<DaftarRelawanScreen> {
         children: [
           Row(
             children: [
-              const CircleAvatar(
+              CircleAvatar(
                 radius: 18,
-                backgroundColor: Color(0xFFECFDF3),
-                child: Text('NP',
-                    style: TextStyle(
-                        color: Color(0xFF356A3D), fontWeight: FontWeight.w700)),
+                backgroundColor: const Color(0xFFECFDF3),
+                child: Text(
+                  DemoSession.initials,
+                  style: const TextStyle(
+                      color: Color(0xFF356A3D), fontWeight: FontWeight.w700),
+                ),
               ),
               const SizedBox(width: 10),
               Column(
@@ -127,8 +135,10 @@ class _DaftarRelawanScreenState extends State<DaftarRelawanScreen> {
                 children: [
                   Text('Data Diri Relawan',
                       style: raFont(13, FontWeight.w700, DesignTokens.textPrimary)),
-                  Text('Terverifikasi',
-                      style: raFont(11, FontWeight.w600, const Color(0xFF356A3D))),
+                  Text(
+                    DemoSession.current.uid.isNotEmpty ? 'Akun Terdaftar' : 'Calon Relawan',
+                    style: raFont(11, FontWeight.w600, const Color(0xFF356A3D)),
+                  ),
                 ],
               ),
             ],
@@ -188,9 +198,10 @@ class _DaftarRelawanScreenState extends State<DaftarRelawanScreen> {
               ),
             ),
             items: const [
-              'Logistik (Sisa 4 Kuota)',
-              'Dokumentasi (Sisa 3)',
-              'Konsumsi & P3K (Sisa 5)',
+              'Logistik',
+              'Dokumentasi',
+              'Konsumsi & P3K',
+              'Lapangan',
             ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
             onChanged: (v) {
               if (v != null) setState(() => _selectedDivision = v);
@@ -205,6 +216,8 @@ class _DaftarRelawanScreenState extends State<DaftarRelawanScreen> {
             maxLines: 3,
             style: raFont(12, FontWeight.w400, DesignTokens.textPrimary),
             decoration: InputDecoration(
+              hintText: 'Ceritakan alasan dan pengalaman Anda mengikuti aksi ini...',
+              hintStyle: raFont(11.5, FontWeight.w400, DesignTokens.textSecondary),
               filled: true,
               fillColor: DesignTokens.background,
               border: OutlineInputBorder(
@@ -232,7 +245,7 @@ class _DaftarRelawanScreenState extends State<DaftarRelawanScreen> {
             activeColor: const Color(0xFF356A3D),
             controlAffinity: ListTileControlAffinity.leading,
             title: Text(
-              'Saya berkomitmen hadir tepat waktu (07.30 WIB) dan mematuhi protokol keselamatan lapangan.',
+              'Saya berkomitmen hadir tepat waktu dan mematuhi protokol keselamatan lapangan.',
               style: raFont(11.5, FontWeight.w400, DesignTokens.textSecondary),
             ),
           ),
@@ -243,7 +256,7 @@ class _DaftarRelawanScreenState extends State<DaftarRelawanScreen> {
             activeColor: const Color(0xFF356A3D),
             controlAffinity: ListTileControlAffinity.leading,
             title: Text(
-              'Saya bersedia membawa tumbler pribadi dan 1 set pakaian ganti untuk penanaman lumpur.',
+              'Saya bersedia mengikuti arahan koordinator lapangan dan menjaga barang bawaan pribadi.',
               style: raFont(11.5, FontWeight.w400, DesignTokens.textSecondary),
             ),
           ),

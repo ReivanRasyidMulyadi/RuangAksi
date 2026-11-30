@@ -1,6 +1,8 @@
 /// <code-connect file="Figma" node-id="2601-729" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/backend_service.dart';
+import '../services/demo_session.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DetailKampanyeDonasiScreen extends StatefulWidget {
@@ -16,8 +18,51 @@ class _DetailKampanyeDonasiScreenState
   int _activeTab = 0; // 0: Deskripsi, 1: Kabar
   bool _bookmarked = false;
   bool _faqExpanded = false;
+  List<Map<String, dynamic>> _donors = [];
+  List<Map<String, dynamic>> _reports = [];
+  String _loadedActionId = '';
+
+  Map<String, dynamic> get _campaign {
+    final args = ModalRoute.of(context)?.settings.arguments;
+    if (args is Map<String, dynamic>) return args;
+    return DemoSession.activeCampaign ?? {};
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final actionId = (_campaign['action_id'] ?? _campaign['id'] ?? '').toString();
+    if (actionId.isNotEmpty && actionId != _loadedActionId) {
+      _loadedActionId = actionId;
+      _loadExtras(actionId);
+    }
+  }
+
+  Future<void> _loadExtras(String actionId) async {
+    final results = await Future.wait([
+      BackendService.fetchActionDonors(actionId),
+      BackendService.fetchActionReports(actionId),
+    ]);
+    if (mounted) {
+      setState(() {
+        _donors = results[0];
+        _reports = results[1];
+      });
+    }
+  }
+
+  String _formatRp(int amount) {
+    final s = amount.toString();
+    final buf = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
+      buf.write(s[i]);
+    }
+    return 'Rp $buf';
+  }
 
   void _showDonateOptions() {
+    DemoSession.activeCampaign = _campaign;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
@@ -41,7 +86,7 @@ class _DetailKampanyeDonasiScreenState
               ),
               title: Text('Donasi Dana',
                   style: raFont(14, FontWeight.w700, DesignTokens.textPrimary)),
-              subtitle: Text('Transfer via rekening resmi terverifikasi',
+              subtitle: Text('Transfer via rekening resmi komunitas',
                   style: raFont(12, FontWeight.w400, DesignTokens.textSecondary)),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
@@ -56,7 +101,7 @@ class _DetailKampanyeDonasiScreenState
                 backgroundColor: Color(0xFFFFF4E5),
                 child: Icon(Icons.inventory_2_outlined, color: Color(0xFFD97706)),
               ),
-              title: Text('Donasi Barang / Sembako',
+              title: Text('Donasi Barang / Logistik',
                   style: raFont(14, FontWeight.w700, DesignTokens.textPrimary)),
               subtitle: Text('Drop-off, kurir mandiri, atau community pick-up',
                   style: raFont(12, FontWeight.w400, DesignTokens.textSecondary)),
@@ -72,8 +117,55 @@ class _DetailKampanyeDonasiScreenState
     );
   }
 
+  void _showAllDonorsSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Daftar Donatur (${_donors.length})',
+                style: raFont(15, FontWeight.w700, DesignTokens.textPrimary)),
+            const SizedBox(height: 12),
+            if (_donors.isEmpty)
+              Text('Belum ada donatur tercatat pada kampanye ini.',
+                  style: raFont(12.5, FontWeight.w400, DesignTokens.textSecondary))
+            else
+              ..._donors.take(8).map((d) {
+                final name = (d['donor'] ?? 'Donatur').toString();
+                final init = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : 'D';
+                final isGoods = d['jenis'] == 'barang' || d['donation_type'] == 'goods';
+                final amt = isGoods
+                    ? (d['items_summary'] ?? d['detail_barang'] ?? 'Barang').toString()
+                    : _formatRp(((d['nominal'] ?? d['amount'] ?? 0) as num).toInt());
+                final time = (d['time'] ?? '').toString();
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _donorRow(init, name, amt, time),
+                );
+              }),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final c = _campaign;
+    final title = (c['title'] ?? c['judul'] ?? 'Detail Kampanye Donasi').toString();
+    final organizer = (c['organizer'] ?? c['nama_komunitas'] ?? '-').toString();
+    final location = (c['location'] ?? c['lokasi_kegiatan'] ?? '-').toString();
+    final desc = (c['deskripsi'] ?? c['note'] ?? 'Belum ada deskripsi kampanye.').toString();
+    final collected = ((c['collected_amount'] ?? c['dana_terkumpul']) as num?)?.toInt() ?? 0;
+    final target = ((c['target_amount'] ?? c['target_dana']) as num?)?.toInt() ?? 0;
+    final eventDate = (c['event_date'] ?? c['tanggal_kegiatan'] ?? '-').toString();
+
     return Scaffold(
       backgroundColor: DesignTokens.background,
       appBar: const RuangAksiAppBar(title: 'Campaign Detail'),
@@ -88,7 +180,16 @@ class _DetailKampanyeDonasiScreenState
           child: Row(
             children: [
               InkWell(
-                onTap: () => setState(() => _bookmarked = !_bookmarked),
+                onTap: () {
+                  setState(() => _bookmarked = !_bookmarked);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(_bookmarked
+                          ? 'Kampanye disimpan ke favorit'
+                          : 'Kampanye dihapus dari favorit'),
+                    ),
+                  );
+                },
                 borderRadius: BorderRadius.circular(12),
                 child: Container(
                   width: 46,
@@ -137,28 +238,22 @@ class _DetailKampanyeDonasiScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildCampaignHeader(),
+                  _buildCampaignHeader(title, organizer, location),
                   const SizedBox(height: 16),
-                  _buildFundingProgressCard(),
+                  _buildFundingProgressCard(collected, target, eventDate),
                   const SizedBox(height: 16),
                   _buildTabSwitcher(),
                   const SizedBox(height: 16),
                   if (_activeTab == 0) ...[
-                    _buildBackgroundNarrative(),
+                    _buildBackgroundNarrative(desc),
                     const SizedBox(height: 16),
-                    _buildLogisticsNeedsCard(),
-                    const SizedBox(height: 16),
-                    _buildPoskoLocationCard(),
+                    _buildPoskoLocationCard(location),
                     const SizedBox(height: 16),
                     _buildRecentDonorsCard(),
                     const SizedBox(height: 12),
                     _buildFaqCard(),
                   ] else
-                    const SectionCard(
-                      child: Text(
-                        'Kabar Terbaru (1): Penyaluran tahap pertama 80 paket sembako telah tiba di Posko RW 04 Muara Gembong.',
-                      ),
-                    ),
+                    _buildReportsTab(),
                 ],
               ),
             ),
@@ -209,12 +304,12 @@ class _DetailKampanyeDonasiScreenState
     );
   }
 
-  Widget _buildCampaignHeader() {
+  Widget _buildCampaignHeader(String title, String organizer, String location) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Bantu Paket Sembako Keluarga Prasejahtera Pesisir',
+          title,
           style: raFont(18, FontWeight.w700, DesignTokens.textPrimary, height: 1.3),
         ),
         const SizedBox(height: 8),
@@ -231,13 +326,13 @@ class _DetailKampanyeDonasiScreenState
               children: [
                 Row(
                   children: [
-                    Text('Yayasan Lentera Asa',
+                    Text(organizer,
                         style: raFont(12.5, FontWeight.w700, DesignTokens.textPrimary)),
                     const SizedBox(width: 4),
                     const Icon(Icons.verified, size: 14, color: Color(0xFF0284C7)),
                   ],
                 ),
-                Text('Muara Gembong, Bekasi',
+                Text(location,
                     style: raFont(11, FontWeight.w400, DesignTokens.textSecondary)),
               ],
             ),
@@ -247,7 +342,10 @@ class _DetailKampanyeDonasiScreenState
     );
   }
 
-  Widget _buildFundingProgressCard() {
+  Widget _buildFundingProgressCard(int collected, int target, String eventDate) {
+    final progress = target > 0 ? (collected / target).clamp(0.0, 1.0) : 0.0;
+    final pct = (progress * 100).round();
+
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -260,7 +358,7 @@ class _DetailKampanyeDonasiScreenState
                 children: [
                   Text('Dana Terkumpul',
                       style: raFont(11, FontWeight.w500, DesignTokens.textSecondary)),
-                  Text('Rp 3.500.000',
+                  Text(_formatRp(collected),
                       style: raFont(18, FontWeight.w700, const Color(0xFF356A3D))),
                 ],
               ),
@@ -269,7 +367,7 @@ class _DetailKampanyeDonasiScreenState
                 children: [
                   Text('Target',
                       style: raFont(11, FontWeight.w500, DesignTokens.textSecondary)),
-                  Text('Rp 10.000.000',
+                  Text(target > 0 ? _formatRp(target) : '-',
                       style: raFont(13, FontWeight.w600, DesignTokens.textPrimary)),
                 ],
               ),
@@ -278,21 +376,21 @@ class _DetailKampanyeDonasiScreenState
           const SizedBox(height: 10),
           ClipRRect(
             borderRadius: BorderRadius.circular(999),
-            child: const LinearProgressIndicator(
-              value: 0.35,
+            child: LinearProgressIndicator(
+              value: progress,
               minHeight: 8,
-              backgroundColor: Color(0xFFE5E7EB),
-              color: Color(0xFF356A3D),
+              backgroundColor: const Color(0xFFE5E7EB),
+              color: const Color(0xFF356A3D),
             ),
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              _metricBox('35%', 'Tercapai'),
+              _metricBox('$pct%', 'Tercapai'),
               const SizedBox(width: 8),
-              _metricBox('142', 'Donatur'),
+              _metricBox('${_donors.length}', 'Donatur'),
               const SizedBox(width: 8),
-              _metricBox('14 Hari', 'Tersisa'),
+              _metricBox(eventDate, 'Jadwal'),
             ],
           ),
         ],
@@ -303,14 +401,19 @@ class _DetailKampanyeDonasiScreenState
   Widget _metricBox(String value, String label) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         decoration: BoxDecoration(
           color: DesignTokens.background,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Column(
           children: [
-            Text(value, style: raFont(13, FontWeight.w700, DesignTokens.textPrimary)),
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: raFont(13, FontWeight.w700, DesignTokens.textPrimary),
+            ),
             Text(label, style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
           ],
         ),
@@ -323,7 +426,7 @@ class _DetailKampanyeDonasiScreenState
       children: [
         _tabBtn(0, 'Deskripsi'),
         const SizedBox(width: 8),
-        _tabBtn(1, 'Kabar (1)'),
+        _tabBtn(1, 'Kabar (${_reports.length})'),
       ],
     );
   }
@@ -351,7 +454,7 @@ class _DetailKampanyeDonasiScreenState
     );
   }
 
-  Widget _buildBackgroundNarrative() {
+  Widget _buildBackgroundNarrative(String desc) {
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -360,7 +463,7 @@ class _DetailKampanyeDonasiScreenState
               style: raFont(14, FontWeight.w700, DesignTokens.textPrimary)),
           const SizedBox(height: 8),
           Text(
-            'Masyarakat nelayan pesisir Muara Gembong sedang menghadapi masa paceklik akibat gelombang pasang tinggi dan anomali cuaca. RuangAksi bersama Yayasan Lentera Asa menggalang dana serta paket sembako untuk memastikan anak-anak dan lansia prasejahtera tetap menerima nutrisi yang layak.',
+            desc,
             style: raFont(12.5, FontWeight.w400, DesignTokens.textSecondary, height: 1.5),
           ),
         ],
@@ -368,79 +471,17 @@ class _DetailKampanyeDonasiScreenState
     );
   }
 
-  Widget _buildLogisticsNeedsCard() {
+  Widget _buildPoskoLocationCard(String location) {
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Icon(Icons.inventory_2_outlined, size: 18, color: Color(0xFF356A3D)),
-              const SizedBox(width: 8),
-              Text('Kebutuhan Logistik & Sembako',
-                  style: raFont(14, FontWeight.w700, DesignTokens.textPrimary)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _needBar('Beras Premium / Karung 5kg', '120 / 200 kg', 0.6),
-          const SizedBox(height: 10),
-          _needBar('Minyak Goreng Higienis', '85 / 150 liter', 0.56),
-          const SizedBox(height: 10),
-          _needBar('Paket Kebersihan Keluarga', '40 / 100 paket', 0.4),
-        ],
-      ),
-    );
-  }
-
-  Widget _needBar(String name, String count, double ratio) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(name, style: raFont(12, FontWeight.w600, DesignTokens.textPrimary)),
-            Text(count, style: raFont(11, FontWeight.w600, const Color(0xFF356A3D))),
-          ],
-        ),
-        const SizedBox(height: 5),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: LinearProgressIndicator(
-            value: ratio,
-            minHeight: 6,
-            backgroundColor: const Color(0xFFE5E7EB),
-            color: const Color(0xFF356A3D),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPoskoLocationCard() {
-    return SectionCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Lokasi Posko Distribusi',
+          Text('Lokasi Penyaluran / Posko',
               style: raFont(14, FontWeight.w700, DesignTokens.textPrimary)),
           const SizedBox(height: 6),
           Text(
-            'Balai Warga RW 04, Desa Pantai Bahagia, Kec. Muara Gembong, Kab. Bekasi, Jawa Barat 17730',
+            location,
             style: raFont(12, FontWeight.w400, DesignTokens.textSecondary),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            height: 92,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: const Color(0xFFE6F2EC),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFC7E2D2)),
-            ),
-            child: const Center(
-              child: Icon(Icons.map_outlined, size: 34, color: Color(0xFF356A3D)),
-            ),
           ),
         ],
       ),
@@ -455,16 +496,35 @@ class _DetailKampanyeDonasiScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Donatur Terbaru (142)',
+              Text('Donatur Terbaru (${_donors.length})',
                   style: raFont(14, FontWeight.w700, DesignTokens.textPrimary)),
-              Text('Lihat Semua',
-                  style: raFont(11.5, FontWeight.w600, const Color(0xFF356A3D))),
+              GestureDetector(
+                onTap: _showAllDonorsSheet,
+                child: Text('Lihat Semua',
+                    style: raFont(11.5, FontWeight.w600, const Color(0xFF356A3D))),
+              ),
             ],
           ),
           const SizedBox(height: 10),
-          _donorRow('HA', 'Hamba Allah', 'Rp 150.000', '"Semoga lekas pulih!"'),
-          const Divider(height: 16),
-          _donorRow('DR', 'Dimas & Rina', 'Rp 500.000', '"Untuk warga pesisir."'),
+          if (_donors.isEmpty)
+            Text(
+              'Belum ada donatur untuk kampanye ini. Jadilah yang pertama berkontribusi!',
+              style: raFont(12, FontWeight.w400, DesignTokens.textSecondary),
+            )
+          else
+            ..._donors.take(3).map((d) {
+              final name = (d['donor'] ?? 'Donatur').toString();
+              final init = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : 'D';
+              final isGoods = d['jenis'] == 'barang' || d['donation_type'] == 'goods';
+              final amt = isGoods
+                  ? (d['items_summary'] ?? d['detail_barang'] ?? 'Barang').toString()
+                  : _formatRp(((d['nominal'] ?? d['amount'] ?? 0) as num).toInt());
+              final time = (d['time'] ?? '').toString();
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _donorRow(init, name, amt, time),
+              );
+            }),
         ],
       ),
     );
@@ -484,12 +544,46 @@ class _DetailKampanyeDonasiScreenState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(name, style: raFont(12.5, FontWeight.w600, DesignTokens.textPrimary)),
-              Text(msg, style: raFont(11, FontWeight.w400, DesignTokens.textSecondary)),
+              if (msg.isNotEmpty)
+                Text(msg, style: raFont(11, FontWeight.w400, DesignTokens.textSecondary)),
             ],
           ),
         ),
         Text(amount, style: raFont(12.5, FontWeight.w700, const Color(0xFF356A3D))),
       ],
+    );
+  }
+
+  Widget _buildReportsTab() {
+    if (_reports.isEmpty) {
+      return SectionCard(
+        child: Text(
+          'Belum ada kabar atau laporan penyaluran yang diterbitkan untuk kampanye ini.',
+          style: raFont(12.5, FontWeight.w400, DesignTokens.textSecondary),
+        ),
+      );
+    }
+    return Column(
+      children: _reports
+          .map((r) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: SectionCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text((r['judul_laporan'] ?? 'Laporan Penyaluran').toString(),
+                          style: raFont(13.5, FontWeight.w700, DesignTokens.textPrimary)),
+                      const SizedBox(height: 4),
+                      Text((r['tanggal_laporan'] ?? '').toString(),
+                          style: raFont(11, FontWeight.w500, const Color(0xFF356A3D))),
+                      const SizedBox(height: 6),
+                      Text((r['deskripsi_hasil'] ?? '').toString(),
+                          style: raFont(12, FontWeight.w400, DesignTokens.textSecondary)),
+                    ],
+                  ),
+                ),
+              ))
+          .toList(),
     );
   }
 
@@ -504,7 +598,7 @@ class _DetailKampanyeDonasiScreenState
               children: [
                 Expanded(
                   child: Text(
-                    'Bagaimana cara mengirim donasi sembako langsung?',
+                    'Bagaimana cara mengirim donasi barang langsung?',
                     style: raFont(12.5, FontWeight.w600, DesignTokens.textPrimary),
                   ),
                 ),

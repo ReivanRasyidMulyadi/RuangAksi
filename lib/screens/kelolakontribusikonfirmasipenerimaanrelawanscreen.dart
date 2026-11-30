@@ -1,6 +1,8 @@
 /// <code-connect file="Figma" node-id="2601-5698" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/backend_service.dart';
+import '../services/demo_session.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class KelolaKontribusiKonfirmasiPenerimaanRelawanScreen extends StatelessWidget {
@@ -8,6 +10,19 @@ class KelolaKontribusiKonfirmasiPenerimaanRelawanScreen extends StatelessWidget 
 
   @override
   Widget build(BuildContext context) {
+    final args = ModalRoute.of(context)?.settings.arguments;
+    final Map<String, dynamic> item = args is Map<String, dynamic>
+        ? args
+        : (DemoSession.activeModerationItem ?? {});
+
+    final regId = (item['reg_id'] ?? item['id'] ?? '').toString();
+    final actionId = (item['action_id'] ?? '').toString();
+    final name = (item['volunteer_name'] ?? 'Calon Relawan').toString();
+    final title = (item['title'] ?? 'Kegiatan Relawan').toString();
+    final division = (item['divisi_pilihan'] ?? item['division'] ?? '-').toString();
+    final accepted = ((item['acceptedCount'] ?? 0) as num).toInt() + 1;
+    final maxQuota = ((item['maxQuota'] ?? 0) as num).toInt();
+
     return Scaffold(
       backgroundColor: const Color(0xFF4B5563),
       appBar: const RuangAksiAppBar(title: 'Kelola Kontribusi'),
@@ -30,7 +45,7 @@ class KelolaKontribusiKonfirmasiPenerimaanRelawanScreen extends StatelessWidget 
                     style: raFont(16, FontWeight.w700, DesignTokens.textPrimary)),
                 const SizedBox(height: 6),
                 Text(
-                  'Konfirmasi penerimaan Farhan Maulana untuk bergabung dalam kegiatan "Aksi Tanam 1.000 Mangrove".',
+                  'Konfirmasi penerimaan $name untuk bergabung dalam kegiatan "$title".',
                   textAlign: TextAlign.center,
                   style: raFont(12, FontWeight.w400, DesignTokens.textSecondary),
                 ),
@@ -48,7 +63,7 @@ class KelolaKontribusiKonfirmasiPenerimaanRelawanScreen extends StatelessWidget 
                         children: [
                           Text('Divisi',
                               style: raFont(11, FontWeight.w500, DesignTokens.textSecondary)),
-                          Text('• Penanaman Mangrove',
+                          Text(division,
                               style: raFont(11.5, FontWeight.w700, const Color(0xFF356A3D))),
                         ],
                       ),
@@ -58,8 +73,10 @@ class KelolaKontribusiKonfirmasiPenerimaanRelawanScreen extends StatelessWidget 
                         children: [
                           Text('Kuota setelah diterima',
                               style: raFont(11, FontWeight.w500, DesignTokens.textSecondary)),
-                          Text('19 / 30 Relawan',
-                              style: raFont(11.5, FontWeight.w700, DesignTokens.textPrimary)),
+                          Text(
+                            maxQuota > 0 ? '$accepted / $maxQuota Relawan' : '$accepted Relawan',
+                            style: raFont(11.5, FontWeight.w700, DesignTokens.textPrimary),
+                          ),
                         ],
                       ),
                     ],
@@ -73,7 +90,7 @@ class KelolaKontribusiKonfirmasiPenerimaanRelawanScreen extends StatelessWidget 
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    'Otomatisasi: Tautan Grup WhatsApp resmi akan terbuka dan dikirimkan ke kontak Farhan.',
+                    'Setelah diterima, tautan Grup WhatsApp kegiatan akan terbuka otomatis pada halaman Aksi Saya milik relawan.',
                     style: raFont(11, FontWeight.w500, const Color(0xFF92400E)),
                   ),
                 ),
@@ -82,7 +99,16 @@ class KelolaKontribusiKonfirmasiPenerimaanRelawanScreen extends StatelessWidget 
                   width: double.infinity,
                   height: 44,
                   child: ElevatedButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () async {
+                      if (regId.isNotEmpty) {
+                        await BackendService.updateVolunteerStatus(
+                          regId: regId,
+                          status: 'diterima',
+                          actionId: actionId,
+                        );
+                      }
+                      if (context.mounted) Navigator.of(context).pop();
+                    },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF356A3D),
                       foregroundColor: Colors.white,

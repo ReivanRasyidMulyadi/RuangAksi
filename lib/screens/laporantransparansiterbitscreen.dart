@@ -1,6 +1,7 @@
 /// <code-connect file="Figma" node-id="2601-6462" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/demo_session.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class LaporanTransparansiTerbitScreen extends StatelessWidget {
@@ -8,6 +9,11 @@ class LaporanTransparansiTerbitScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final report = DemoSession.lastReport;
+    final title = (report['judul_laporan'] ?? 'Laporan Transparansi').toString();
+    final date = (report['tanggal_laporan'] ?? '-').toString();
+    final photoCount = report['photo_count'] ?? 0;
+
     return Scaffold(
       backgroundColor: DesignTokens.background,
       body: SafeArea(
@@ -59,37 +65,11 @@ class LaporanTransparansiTerbitScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Text('Laporan Penanaman 1.000 Bibit Mangrove Tahap 1',
+                    Text(title,
                         style: raFont(14, FontWeight.w700, DesignTokens.textPrimary)),
                     const SizedBox(height: 6),
-                    Text('Diterbitkan: 22 Jan 2025 • 2 Foto Dokumentasi Terlampir',
+                    Text('Diterbitkan: $date • $photoCount Foto Dokumentasi Terlampir',
                         style: raFont(11.5, FontWeight.w500, DesignTokens.textSecondary)),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Container(
-                            height: 76,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE6F2EC),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(Icons.groups, size: 32, color: Color(0xFF356A3D)),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Container(
-                            height: 76,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE6F2EC),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(Icons.park, size: 32, color: Color(0xFF356A3D)),
-                          ),
-                        ),
-                      ],
-                    ),
                   ],
                 ),
               ),
@@ -99,7 +79,7 @@ class LaporanTransparansiTerbitScreen extends StatelessWidget {
                 height: 46,
                 child: ElevatedButton(
                   onPressed: () => Navigator.of(context)
-                      .pushReplacementNamed('/detail-kegiatan-volunteer'),
+                      .pushReplacementNamed('/kelola-komunitas-saya-tampilan-rapi'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF356A3D),
                     foregroundColor: Colors.white,
@@ -107,19 +87,8 @@ class LaporanTransparansiTerbitScreen extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12)),
                   ),
-                  child: Text('Lihat Kabar & Transparansi →',
-                      style: raFont(13.5, FontWeight.w700, Colors.white)),
-                ),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                height: 44,
-                child: OutlinedButton(
-                  onPressed: () => Navigator.of(context)
-                      .pushReplacementNamed('/kelola-komunitas-saya-tampilan-rapi'),
                   child: Text('Kembali ke Kelola Komunitas',
-                      style: raFont(13, FontWeight.w600, DesignTokens.textPrimary)),
+                      style: raFont(13.5, FontWeight.w700, Colors.white)),
                 ),
               ),
             ],

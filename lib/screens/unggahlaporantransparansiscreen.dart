@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../design_tokens.dart';
 import '../services/backend_service.dart';
+import '../services/demo_session.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class UnggahLaporanTransparansiScreen extends StatefulWidget {
@@ -37,8 +38,23 @@ class _UnggahLaporanTransparansiScreenState
     super.dispose();
   }
 
+  String _formatRp(int amount) {
+    final s = amount.toString();
+    final buf = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
+      buf.write(s[i]);
+    }
+    return 'Rp $buf';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final active = DemoSession.activeCampaign;
+    final actionTitle = (active?['title'] ?? active?['judul'] ?? 'Aksi Sosial Komunitas').toString();
+    final regVol = ((active?['registered_volunteers'] ?? active?['jumlah_terdaftar']) as num?)?.toInt() ?? 0;
+    final collected = ((active?['collected_amount'] ?? active?['dana_terkumpul']) as num?)?.toInt() ?? 0;
+
     return Scaffold(
       backgroundColor: DesignTokens.background,
       appBar: const RuangAksiAppBar(title: 'Unggah Laporan Transparansi'),
@@ -66,9 +82,10 @@ class _UnggahLaporanTransparansiScreenState
                   return;
                 }
                 await BackendService.submitTransparencyReport(
-                  title: _titleCtrl.text,
-                  summary: _descCtrl.text,
-                  reportDate: _dateCtrl.text,
+                  title: _titleCtrl.text.trim(),
+                  summary: _descCtrl.text.trim(),
+                  reportDate: _dateCtrl.text.trim(),
+                  photoCount: _pickedPhotos.length,
                 );
                 if (context.mounted) {
                   Navigator.of(context)
@@ -97,31 +114,24 @@ class _UnggahLaporanTransparansiScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFECFDF3),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text('• Selesai',
-                            style: raFont(10.5, FontWeight.w700, const Color(0xFF356A3D))),
-                      ),
-                      Text('Berakhir: 20 Jan 2025',
-                          style: raFont(10.5, FontWeight.w500, DesignTokens.textSecondary)),
-                    ],
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFECFDF3),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text('• Pelaporan Transparansi',
+                        style: raFont(10.5, FontWeight.w700, const Color(0xFF356A3D))),
                   ),
                   const SizedBox(height: 8),
-                  Text('Aksi Tanam 1.000 Mangrove & Bersih Pantai Muara',
+                  Text(actionTitle,
                       style: raFont(14, FontWeight.w700, DesignTokens.textPrimary)),
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      _miniBox('30 Relawan', 'Hadir di Lokasi'),
+                      _miniBox('$regVol Relawan', 'Terdaftar'),
                       const SizedBox(width: 8),
-                      _miniBox('Rp 15.000.000', 'Tersalurkan'),
+                      _miniBox(_formatRp(collected), 'Dana Terkumpul'),
                     ],
                   ),
                 ],
@@ -140,7 +150,7 @@ class _UnggahLaporanTransparansiScreenState
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Unggah maksimal 7 hari setelah aksi berakhir • Sisa waktu: 5 hari lagi',
+                      'Pastikan laporan penyaluran dana dan dokumentasi pelaksanaan akurat untuk menjaga kepercayaan publik.',
                       style: raFont(11, FontWeight.w600, const Color(0xFF92400E)),
                     ),
                   ),
