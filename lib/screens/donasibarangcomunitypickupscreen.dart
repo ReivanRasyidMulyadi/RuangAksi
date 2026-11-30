@@ -13,13 +13,11 @@ class DonasiBarangComunityPickUpScreen extends StatefulWidget {
 
 class _DonasiBarangComunityPickUpScreenState
     extends State<DonasiBarangComunityPickUpScreen> {
-  final _addressCtrl = TextEditingController(
-      text: 'Jl. Tebet Barat Raya No. 42, RT 05 / RW 02, Tebet, Jakarta Selatan, DKI Jakarta 12810');
-  final _dateCtrl = TextEditingController(text: 'Sabtu, 28 Mar 2026');
-  final _timeCtrl = TextEditingController(text: '09:00 - 12:00');
-  final _picCtrl = TextEditingController(text: 'Nadya Putri (0812-9876-5432)');
-  final _noteCtrl = TextEditingController(
-      text: 'Mohon kabari via telepon/WA 30 menit sebelum armada tiba di lokasi.');
+  final _addressCtrl = TextEditingController();
+  final _dateCtrl = TextEditingController();
+  final _timeCtrl = TextEditingController();
+  final _picCtrl = TextEditingController();
+  final _noteCtrl = TextEditingController();
 
   @override
   void dispose() {

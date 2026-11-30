@@ -19,9 +19,9 @@ class _DonasiDanaNominalPembayaranScreenState
     extends State<DonasiDanaNominalPembayaranScreen> {
   int _selectedNominal = 50000;
   final _customNominalCtrl = TextEditingController();
-  bool _hambaAllah = true;
-  bool _hasProof = true;
-  String _proofName = 'struk_transfer_bca_18k.jpg';
+  bool _hambaAllah = false;
+  bool _hasProof = false;
+  String _proofName = '';
   Uint8List? _proofBytes;
 
   Future<void> _pickProofImage() async {

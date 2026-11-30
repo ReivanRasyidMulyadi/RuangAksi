@@ -1,6 +1,7 @@
 /// <code-connect file="Figma" node-id="2601-4292" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/demo_session.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DaftarkanKomunitasLangkah2RekeningScreen extends StatefulWidget {
@@ -14,10 +15,9 @@ class DaftarkanKomunitasLangkah2RekeningScreen extends StatefulWidget {
 class _DaftarkanKomunitasLangkah2RekeningScreenState
     extends State<DaftarkanKomunitasLangkah2RekeningScreen> {
   String _bank = 'Bank Central Asia (BCA)';
-  final _rekCtrl = TextEditingController(text: '527-0918-123');
-  final _ownerCtrl = TextEditingController(text: 'BUDI SANTOSO');
-  final _branchCtrl =
-      TextEditingController(text: 'KCP Pluit Kencana, Jakarta Utara');
+  final _rekCtrl = TextEditingController();
+  final _ownerCtrl = TextEditingController();
+  final _branchCtrl = TextEditingController();
 
   @override
   void dispose() {
@@ -66,6 +66,9 @@ class _DaftarkanKomunitasLangkah2RekeningScreenState
                       ])) {
                         return;
                       }
+                      DemoSession.communityDraft['bankName'] = _bank;
+                      DemoSession.communityDraft['bankAccount'] = _rekCtrl.text.trim();
+                      DemoSession.communityDraft['bankOwner'] = _ownerCtrl.text.trim();
                       Navigator.of(context).pushNamed(
                           '/daftarkan-komunitas-langkah3-verifikasi-identitas');
                     },

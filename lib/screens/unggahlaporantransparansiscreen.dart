@@ -16,11 +16,9 @@ class UnggahLaporanTransparansiScreen extends StatefulWidget {
 
 class _UnggahLaporanTransparansiScreenState
     extends State<UnggahLaporanTransparansiScreen> {
-  final _titleCtrl =
-      TextEditingController(text: 'Laporan Penanaman 1.000 Bibit Mangrove Tahap 1');
-  final _descCtrl = TextEditingController(
-      text: 'Sebanyak 1.000 bibit mangrove jenis Rhizophora berhasil ditanam bersama 30 relawan dan warga pesisir Muara. Dana sebesar Rp 15.000.000 telah disalurkan sepenuhnya untuk pengadaan bibit unggul, perlengkapan tanam, dan konsumsi.');
-  final _dateCtrl = TextEditingController(text: '22 Jan 2025');
+  final _titleCtrl = TextEditingController();
+  final _descCtrl = TextEditingController();
+  final _dateCtrl = TextEditingController();
   final List<Uint8List> _pickedPhotos = [];
 
   Future<void> _pickPhoto() async {

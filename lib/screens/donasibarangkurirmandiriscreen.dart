@@ -15,10 +15,9 @@ class DonasiBarangKurirMandiriScreen extends StatefulWidget {
 class _DonasiBarangKurirMandiriScreenState
     extends State<DonasiBarangKurirMandiriScreen> {
   String _selectedCourier = 'J&T Express';
-  final _resiCtrl = TextEditingController(text: 'JT8123481239');
-  final _noteCtrl = TextEditingController(
-      text: 'Kemasan sudah dibungkus bubble wrap dan plastik tahan air agar aman saat ekspedisi.');
-  bool _confirmed = true;
+  final _resiCtrl = TextEditingController();
+  final _noteCtrl = TextEditingController();
+  bool _confirmed = false;
 
   @override
   void dispose() {

@@ -44,6 +44,7 @@ class DemoSession {
   static final List<Map<String, dynamic>> moderationCommunities = [];
 
   static String? activeModerationId;
+  static final Map<String, String> communityDraft = {};
 
   static void resolveModeration(String table, String? id, String status) {
     final targetId = id ?? activeModerationId;

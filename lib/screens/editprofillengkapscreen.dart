@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
 import '../services/backend_service.dart';
+import '../services/demo_session.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class EditProfilLengkapScreen extends StatefulWidget {
@@ -13,12 +14,16 @@ class EditProfilLengkapScreen extends StatefulWidget {
 }
 
 class _EditProfilLengkapScreenState extends State<EditProfilLengkapScreen> {
-  final _nameCtrl = TextEditingController(text: 'Nadya Putri');
-  final _waCtrl = TextEditingController(text: '812-9876-5432');
-  final _addressCtrl =
-      TextEditingController(text: 'Jl. Pluit Karang Timur No. 12, Penjaringan');
-  final _bioCtrl = TextEditingController(
-      text: 'Aktif berkontribusi untuk pelestarian pesisir muara dan pendidikan adik-adik di daerah marjinal.');
+  final _nameCtrl = TextEditingController(
+      text: DemoSession.current.name == 'Pengguna RuangAksi'
+          ? ''
+          : DemoSession.current.name);
+  final _waCtrl = TextEditingController(
+      text: DemoSession.current.phone == '-'
+          ? ''
+          : DemoSession.current.phone.replaceFirst('+62 ', ''));
+  final _addressCtrl = TextEditingController();
+  final _bioCtrl = TextEditingController(text: DemoSession.current.bio);
   bool _isFemale = true;
   PickedPhoto? _avatarPhoto;
   final Set<String> _selectedCategories = {
@@ -203,7 +208,7 @@ class _EditProfilLengkapScreenState extends State<EditProfilLengkapScreen> {
               children: [
                 const Icon(Icons.mail_outline, size: 16, color: DesignTokens.textSecondary),
                 const SizedBox(width: 8),
-                Text('nadya.putri@email.com',
+                Text(DemoSession.current.email,
                     style: raFont(12.5, FontWeight.w600, DesignTokens.textSecondary)),
               ],
             ),

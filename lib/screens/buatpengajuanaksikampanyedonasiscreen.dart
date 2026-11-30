@@ -14,11 +14,9 @@ class BuatPengajuanAksiKampanyeDonasiScreen extends StatefulWidget {
 
 class _BuatPengajuanAksiKampanyeDonasiScreenState
     extends State<BuatPengajuanAksiKampanyeDonasiScreen> {
-  final _titleCtrl = TextEditingController(
-      text: 'Pengadaan 500 Paket Sembako & Buku Pesisir Muara');
-  final _targetCtrl = TextEditingController(text: 'Rp 25.000.000');
-  final _descCtrl = TextEditingController(
-      text: 'Komunitas Hijau Lestari mengajak kawan-kawan membantu warga pesisir Muara Baru dalam pemenuhan kebutuhan pangan pokok dan fasilitas literasi anak-anak nelayan.');
+  final _titleCtrl = TextEditingController();
+  final _targetCtrl = TextEditingController();
+  final _descCtrl = TextEditingController();
   int _donationType = 2; // 0: Dana, 1: Barang, 2: Keduanya
 
   @override

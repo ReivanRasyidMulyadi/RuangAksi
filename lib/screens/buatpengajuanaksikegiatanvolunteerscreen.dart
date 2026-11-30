@@ -14,14 +14,11 @@ class BuatPengajuanAksiKegiatanVolunteerScreen extends StatefulWidget {
 
 class _BuatPengajuanAksiKegiatanVolunteerScreenState
     extends State<BuatPengajuanAksiKegiatanVolunteerScreen> {
-  final _nameCtrl = TextEditingController(
-      text: 'Aksi Tanam 1.000 Mangrove & Konservasi Muara');
-  final _locationCtrl =
-      TextEditingController(text: 'Ekowisata Mangrove PIK, Kapuk Muara, Jakarta Utara');
-  final _quotaCtrl = TextEditingController(text: '30');
-  final _waCtrl = TextEditingController(text: 'https://chat.whatsapp.com/Gk892LxM...');
-  final _descCtrl = TextEditingController(
-      text: 'Halo Teman Aksi! Kami mengajakmu terjun langsung merestorasi sabuk hijau muara Jakarta. Briefing teknis dimulai pukul 07:30 tepat di Dermaga C.');
+  final _nameCtrl = TextEditingController();
+  final _locationCtrl = TextEditingController();
+  final _quotaCtrl = TextEditingController();
+  final _waCtrl = TextEditingController();
+  final _descCtrl = TextEditingController();
 
   @override
   void dispose() {

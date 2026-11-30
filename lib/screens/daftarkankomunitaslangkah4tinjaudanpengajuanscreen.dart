@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
 import '../services/backend_service.dart';
+import '../services/demo_session.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DaftarkanKomunitasLangkah4TinjauDanPengajuanScreen extends StatefulWidget {
@@ -48,15 +49,16 @@ class _DaftarkanKomunitasLangkah4TinjauDanPengajuanScreenState
                   child: ElevatedButton(
                     onPressed: _agreed
                         ? () async {
+                            final draft = DemoSession.communityDraft;
                             await BackendService.submitCommunity(
-                              name: 'Komunitas Hijau Lestari',
-                              category: 'Lingkungan & SDG 13',
-                              description: 'Inisiatif pemuda lokal untuk konservasi mangrove.',
-                              whatsappAdmin: '+62 812-9876-5432',
-                              address: 'Penjaringan, Jakarta Utara',
-                              bankName: 'Bank Central Asia (BCA)',
-                              bankAccount: '527-0918-123',
-                              bankOwner: 'BUDI SANTOSO',
+                              name: draft['name'] ?? '-',
+                              category: draft['category'] ?? '-',
+                              description: draft['description'] ?? '-',
+                              whatsappAdmin: draft['whatsapp'] ?? '-',
+                              address: draft['address'] ?? '-',
+                              bankName: draft['bankName'] ?? '-',
+                              bankAccount: draft['bankAccount'] ?? '-',
+                              bankOwner: draft['bankOwner'] ?? '-',
                             );
                             if (context.mounted) {
                               Navigator.of(context).pushReplacementNamed(
@@ -107,10 +109,10 @@ class _DaftarkanKomunitasLangkah4TinjauDanPengajuanScreenState
                         Text('Profil Komunitas',
                             style: raFont(13.5, FontWeight.w700, DesignTokens.textPrimary)),
                         const SizedBox(height: 10),
-                        _kv('Nama', 'Komunitas Hijau Lestari'),
-                        _kv('Kategori', 'Lingkungan & SDG 13'),
-                        _kv('WhatsApp', '+62 812-9876-5432'),
-                        _kv('Lokasi', 'Penjaringan, Jakarta Utara'),
+                        _kv('Nama', DemoSession.communityDraft['name'] ?? '-'),
+                        _kv('Kategori', DemoSession.communityDraft['category'] ?? '-'),
+                        _kv('WhatsApp', DemoSession.communityDraft['whatsapp'] ?? '-'),
+                        _kv('Lokasi', DemoSession.communityDraft['address'] ?? '-'),
                       ],
                     ),
                   ),
@@ -122,9 +124,10 @@ class _DaftarkanKomunitasLangkah4TinjauDanPengajuanScreenState
                         Text('Rekening Penyaluran',
                             style: raFont(13.5, FontWeight.w700, DesignTokens.textPrimary)),
                         const SizedBox(height: 8),
-                        Text('Bank BCA • Terverifikasi',
+                        Text(DemoSession.communityDraft['bankName'] ?? '-',
                             style: raFont(12.5, FontWeight.w700, const Color(0xFF356A3D))),
-                        Text('527-0918-123 • a.n. Budi Santoso',
+                        Text(
+                            '${DemoSession.communityDraft['bankAccount'] ?? '-'} • a.n. ${DemoSession.communityDraft['bankOwner'] ?? '-'}',
                             style: raFont(11.5, FontWeight.w500, DesignTokens.textSecondary)),
                       ],
                     ),

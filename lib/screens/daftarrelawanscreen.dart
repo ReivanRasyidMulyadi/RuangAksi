@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
 import '../services/backend_service.dart';
+import '../services/demo_session.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DaftarRelawanScreen extends StatefulWidget {
@@ -12,9 +13,11 @@ class DaftarRelawanScreen extends StatefulWidget {
 }
 
 class _DaftarRelawanScreenState extends State<DaftarRelawanScreen> {
-  final _waCtrl = TextEditingController(text: '812-9876-5432');
-  final _motivationCtrl = TextEditingController(
-      text: 'Saya aktif dalam kegiatan pelestarian pesisir dan ingin berkontribusi langsung dalam pengelolaan bibit mangrove serta distribusi perlengkapan regu penanaman.');
+  final _waCtrl = TextEditingController(
+      text: DemoSession.current.phone == '-'
+          ? ''
+          : DemoSession.current.phone.replaceFirst('+62 ', ''));
+  final _motivationCtrl = TextEditingController();
   String _selectedDivision = 'Logistik (Sisa 4 Kuota)';
   bool _commitTime = true;
   bool _commitGear = true;
@@ -131,9 +134,9 @@ class _DaftarRelawanScreenState extends State<DaftarRelawanScreen> {
             ],
           ),
           const Divider(height: 18),
-          _infoRow('Nama Lengkap', 'Nadya Putri'),
+          _infoRow('Nama Lengkap', DemoSession.current.name),
           const SizedBox(height: 6),
-          _infoRow('Email', 'nadya.putri@email.com'),
+          _infoRow('Email', DemoSession.current.email),
         ],
       ),
     );

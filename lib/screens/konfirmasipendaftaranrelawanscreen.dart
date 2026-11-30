@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../design_tokens.dart';
+import '../services/demo_session.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class KonfirmasiPendaftaranRelawanScreen extends StatelessWidget {
@@ -81,7 +82,8 @@ class KonfirmasiPendaftaranRelawanScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   _detailRow('Lokasi', 'Kawasan Ekowisata Mangrove PIK'),
                   const SizedBox(height: 8),
-                  _detailRow('Kontak Relawan', 'Nadya Putri (+62 812-9876-5432)'),
+                  _detailRow('Kontak Relawan',
+                      '${DemoSession.current.name} (${DemoSession.current.phone})'),
                 ],
               ),
             ),

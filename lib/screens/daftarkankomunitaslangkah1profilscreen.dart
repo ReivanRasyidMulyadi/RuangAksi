@@ -1,6 +1,7 @@
 /// <code-connect file="Figma" node-id="2601-4672" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import '../services/demo_session.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DaftarkanKomunitasLangkah1ProfilScreen extends StatefulWidget {
@@ -13,15 +14,12 @@ class DaftarkanKomunitasLangkah1ProfilScreen extends StatefulWidget {
 
 class _DaftarkanKomunitasLangkah1ProfilScreenState
     extends State<DaftarkanKomunitasLangkah1ProfilScreen> {
-  final _nameCtrl = TextEditingController(text: 'Komunitas Hijau Lestari');
-  final _descCtrl = TextEditingController(
-      text: 'Inisiatif pemuda lokal untuk penanaman mangrove dan edukasi pilah sampah plastik di pesisir utara.');
-  final _waCtrl = TextEditingController(text: '812-9988-7711');
-  final _addressCtrl = TextEditingController(
-      text: 'Gedung Pemuda Kreatif Lt. 2, Jl. Raden Saleh No. 14, Menteng, Jakarta Pusat');
-  final _mapsCtrl =
-      TextEditingController(text: 'https://maps.app.goo.gl/7g8Y9x23L');
-  final Set<String> _selectedCats = {'Lingkungan & SDG 13'};
+  final _nameCtrl = TextEditingController();
+  final _descCtrl = TextEditingController();
+  final _waCtrl = TextEditingController();
+  final _addressCtrl = TextEditingController();
+  final _mapsCtrl = TextEditingController();
+  final Set<String> _selectedCats = {};
   PickedPhoto? _logoPhoto;
 
   @override
@@ -61,6 +59,11 @@ class _DaftarkanKomunitasLangkah1ProfilScreenState
                 ])) {
                   return;
                 }
+                DemoSession.communityDraft['name'] = _nameCtrl.text.trim();
+                DemoSession.communityDraft['category'] = _selectedCats.join(', ');
+                DemoSession.communityDraft['description'] = _descCtrl.text.trim();
+                DemoSession.communityDraft['whatsapp'] = '+62 ${_waCtrl.text.trim()}';
+                DemoSession.communityDraft['address'] = _addressCtrl.text.trim();
                 Navigator.of(context)
                     .pushNamed('/daftarkan-komunitas-langkah2-rekening');
               },
