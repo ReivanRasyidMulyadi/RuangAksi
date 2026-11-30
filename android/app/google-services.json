@@ -1,0 +1,40 @@
+{
+  "project_info": {
+    "project_number": "764547976129",
+    "firebase_url": "https://ruangaksi-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "ruangaksi",
+    "storage_bucket": "ruangaksi.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:764547976129:android:2d65643c8b811681663d40",
+        "android_client_info": {
+          "package_name": "id.ruangaksi.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "764547976129-dle3vueno0tuf3frc8m3e4tf8tvqt3vl.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAH_6Aqvtv-WgYkzOXYG_roB_peLVG-MXY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "764547976129-dle3vueno0tuf3frc8m3e4tf8tvqt3vl.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'widgets/ruang_aksi_components.dart';
 import 'screens/splashscreenscreen.dart';
@@ -48,6 +49,9 @@ import 'screens/verification_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await Firebase.initializeApp();
+  } catch (_) {}
   runApp(const MyApp());
 }
 
