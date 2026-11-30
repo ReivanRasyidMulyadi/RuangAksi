@@ -58,9 +58,9 @@ class TinjauPengajuanAksiModalKonfirmasiPersetujuanScreen
                   child: ElevatedButton(
                     onPressed: () async {
                       await BackendService.updateStatus(
-                        'campaigns',
+                        'actions',
                         DemoSession.activeModerationId ?? 'AKS-2025-0182',
-                        'active',
+                        'approved',
                       );
                       if (context.mounted) {
                         Navigator.of(context)

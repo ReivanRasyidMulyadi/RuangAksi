@@ -49,7 +49,8 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
     setState(() => _isLoading = false);
-    final targetRoute = DemoSession.current.role == 'moderator'
+    final targetRoute = (DemoSession.current.role == 'admin' ||
+            DemoSession.current.role == 'moderator')
         ? '/dashboard-moderasi-tab-aksi'
         : '/beranda';
     Navigator.of(context).pushReplacementNamed(targetRoute);
@@ -475,7 +476,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 .showSnackBar(SnackBar(content: Text(err)));
             return;
           }
-          Navigator.of(context).pushReplacementNamed('/beranda');
+          final targetRoute = (DemoSession.current.role == 'admin' ||
+                  DemoSession.current.role == 'moderator')
+              ? '/dashboard-moderasi-tab-aksi'
+              : '/beranda';
+          Navigator.of(context).pushReplacementNamed(targetRoute);
         },
         style: OutlinedButton.styleFrom(
           backgroundColor: DesignTokens.inputBg,
@@ -509,99 +514,7 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 6),
         Text('Gotong Royong Digital • v2.4.0',
             style: _font(11, FontWeight.w500, DesignTokens.textSecondary.withOpacity(0.7))),
-        const SizedBox(height: 8),
-        TextButton.icon(
-          onPressed: _showModeratorPortalDialog,
-          icon: const Icon(Icons.admin_panel_settings_outlined, size: 15),
-          label: Text('Portal Moderator',
-              style: _font(11.5, FontWeight.w600, DesignTokens.textSecondary)),
-        ),
       ],
-    );
-  }
-
-  void _showModeratorPortalDialog() {
-    final emailCtrl = TextEditingController();
-    final passCtrl = TextEditingController();
-    final codeCtrl = TextEditingController();
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Portal Moderator',
-            style: _font(15, FontWeight.w700, DesignTokens.textPrimary)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Masuk dengan akun Firebase ber-role moderator atau masukkan kode akses moderator.',
-              style: _font(11.5, FontWeight.w400, DesignTokens.textSecondary),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: emailCtrl,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(
-                labelText: 'Email Moderator',
-                hintText: 'moderator@ruangaksi.id',
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: passCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Kata Sandi'),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: codeCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Kode Akses (Opsional)',
-                hintText: 'Kosongkan jika role sudah diset di Firestore',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              if (!FormValidator.validate(ctx, [
-                FormValidator.email(emailCtrl.text),
-                FormValidator.requiredText(passCtrl.text, 'Kata sandi', minLength: 6),
-              ])) {
-                return;
-              }
-              final ok = await BackendService.signIn(emailCtrl.text, passCtrl.text);
-              if (!ctx.mounted) return;
-              if (!ok) {
-                FormValidator.validate(ctx, ['Email atau kata sandi moderator salah']);
-                return;
-              }
-              final isMod = DemoSession.current.role == 'moderator' ||
-                  codeCtrl.text.trim() == 'RA-MOD-2025';
-              if (!isMod) {
-                FormValidator.validate(
-                    ctx, ['Akun ini tidak memiliki akses moderator']);
-                return;
-              }
-              Navigator.of(ctx).pop();
-              if (mounted) {
-                Navigator.of(context)
-                    .pushReplacementNamed('/dashboard-moderasi-tab-aksi');
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: DesignTokens.primary,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Masuk Moderator'),
-          ),
-        ],
-      ),
     );
   }
 }

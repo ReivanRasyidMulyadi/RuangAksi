@@ -1,5 +1,6 @@
 /// <code-connect file="Figma" node-id="2601-529" />
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../design_tokens.dart';
 import '../services/demo_session.dart';
 import '../services/backend_service.dart';
@@ -22,13 +23,33 @@ class _BerandaScreenState extends State<BerandaScreen> {
   final _sdgFilters = const [
     'Semua',
     'SDG 1: Tanpa Kemiskinan',
-    'SDG 13: Aksi Iklim',
+    'SDG 12: Konsumsi & Produksi',
+    'SDG 17: Kemitraan',
   ];
 
   @override
   void initState() {
     super.initState();
-    _loadCampaigns();
+    _loadPrefsAndCampaigns();
+  }
+
+  Future<void> _loadPrefsAndCampaigns() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedSdg = prefs.getInt('beranda_selected_sdg') ?? 0;
+      if (mounted && savedSdg < _sdgFilters.length) {
+        setState(() => _selectedSdg = savedSdg);
+      }
+    } catch (_) {}
+    await _loadCampaigns();
+  }
+
+  Future<void> _saveSdgPref(int idx) async {
+    setState(() => _selectedSdg = idx);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('beranda_selected_sdg', idx);
+    } catch (_) {}
   }
 
   Future<void> _loadCampaigns() async {
@@ -45,12 +66,18 @@ class _BerandaScreenState extends State<BerandaScreen> {
   }
 
   bool _matchesFilter(Map<String, dynamic> c) {
-    final tags = (c['sdg_tags'] as List?)?.map((e) => e.toString()).toList() ?? [];
-    if (_selectedSdg == 1 && !tags.any((t) => t.contains('SDG 1'))) return false;
-    if (_selectedSdg == 2 && !tags.any((t) => t.contains('SDG 13'))) return false;
+    final tags = (c['sdg_tags'] ?? c['kategori_sdg'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        [];
+    if (_selectedSdg == 1 && !tags.any((t) => t.contains('SDG 1') && !t.contains('12') && !t.contains('17'))) {
+      return false;
+    }
+    if (_selectedSdg == 2 && !tags.any((t) => t.contains('SDG 12'))) return false;
+    if (_selectedSdg == 3 && !tags.any((t) => t.contains('SDG 17'))) return false;
     if (_searchQuery.isEmpty) return true;
     final haystack =
-        '${c['title'] ?? ''} ${c['organizer'] ?? ''} ${c['location'] ?? ''}'
+        '${c['judul_lower'] ?? c['title'] ?? c['judul'] ?? ''} ${c['organizer'] ?? c['nama_komunitas'] ?? ''} ${c['location'] ?? c['lokasi_kegiatan'] ?? ''}'
             .toLowerCase();
     return haystack.contains(_searchQuery.toLowerCase());
   }
@@ -58,15 +85,15 @@ class _BerandaScreenState extends State<BerandaScreen> {
   @override
   Widget build(BuildContext context) {
     final donationList = _campaigns
-        .where((c) => c['type'] == 'donation' && _matchesFilter(c))
+        .where((c) => (c['type'] == 'donation' || c['tipe_aksi'] == 'donasi') && _matchesFilter(c))
         .toList();
     final volunteerList = _campaigns
-        .where((c) => c['type'] == 'volunteer' && _matchesFilter(c))
+        .where((c) => (c['type'] == 'volunteer' || c['tipe_aksi'] == 'volunteer') && _matchesFilter(c))
         .toList();
     final showDonation = donationList.isNotEmpty &&
         (_selectedTab == 0 || _selectedSdg != 0 || _searchQuery.isNotEmpty);
     final showVolunteer = volunteerList.isNotEmpty &&
-        (_selectedTab == 1 || _selectedSdg == 0 || _selectedSdg == 2);
+        (_selectedTab == 1 || _selectedSdg == 0 || _selectedSdg >= 2);
 
     return Scaffold(
       backgroundColor: DesignTokens.background,
@@ -247,7 +274,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
         children: List.generate(_sdgFilters.length, (i) {
           final active = _selectedSdg == i;
           return GestureDetector(
-            onTap: () => setState(() => _selectedSdg = i),
+            onTap: () => _saveSdgPref(i),
             child: Container(
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -514,18 +541,6 @@ class _BerandaScreenState extends State<BerandaScreen> {
         ],
       ),
     ),
-    );
-  }
-
-  Widget _buildInteractiveStatusHeader() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text('Status Interaktif',
-            style: raFont(14, FontWeight.w700, DesignTokens.textPrimary)),
-        Text('Preview UI State',
-            style: raFont(11, FontWeight.w500, DesignTokens.textSecondary)),
-      ],
     );
   }
 

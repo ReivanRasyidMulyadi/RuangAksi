@@ -31,8 +31,9 @@ class _AksiSayaTabVolunteerScreenState
     if (mounted) setState(() => _regs = rows);
   }
 
-  Future<void> _openWhatsAppGroup() async {
-    final uri = Uri.parse('https://chat.whatsapp.com/');
+  Future<void> _openWhatsAppGroup(String actionId) async {
+    final privateLink = await BackendService.fetchPrivateGroupLink(actionId);
+    final uri = Uri.parse(privateLink ?? 'https://chat.whatsapp.com/');
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
@@ -183,7 +184,12 @@ class _AksiSayaTabVolunteerScreenState
   }
 
   Widget _buildAcceptedCard(Map<String, dynamic> r) {
-    final status = r['status']?.toString() ?? 'accepted';
+    final status =
+        (r['status_pendaftaran'] ?? r['status'] ?? 'menunggu_konfirmasi')
+            .toString();
+    final isAccepted = status == 'diterima' || status == 'accepted';
+    final isRejected = status == 'ditolak' || status == 'rejected';
+    final actionId = (r['action_id'] ?? 'default_volunteer').toString();
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -191,11 +197,19 @@ class _AksiSayaTabVolunteerScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _chip('SDG 13: Iklim', const Color(0xFFFFF4E5), const Color(0xFFB45309)),
+              _chip('SDG 12 & 17', const Color(0xFFFFF4E5), const Color(0xFFB45309)),
               _chip(
-                status == 'pending' ? 'Menunggu Konfirmasi' : 'Diterima',
-                status == 'pending' ? const Color(0xFFE0F2FE) : const Color(0xFFECFDF3),
-                status == 'pending' ? const Color(0xFF0369A1) : const Color(0xFF356A3D),
+                isAccepted
+                    ? 'Diterima'
+                    : (isRejected ? 'Ditolak' : 'Menunggu Konfirmasi'),
+                isAccepted
+                    ? const Color(0xFFECFDF3)
+                    : (isRejected
+                        ? const Color(0xFFFEF2F2)
+                        : const Color(0xFFE0F2FE)),
+                isAccepted
+                    ? const Color(0xFF356A3D)
+                    : (isRejected ? DesignTokens.error : const Color(0xFF0369A1)),
               ),
             ],
           ),
@@ -232,22 +246,36 @@ class _AksiSayaTabVolunteerScreenState
             ),
           ),
           const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            height: 42,
-            child: ElevatedButton.icon(
-              onPressed: _openWhatsAppGroup,
-              icon: const Icon(Icons.chat_rounded, size: 16),
-              label: Text('Gabung Grup WhatsApp Relawan',
-                  style: raFont(12.5, FontWeight.w700, Colors.white)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF356A3D),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          if (isAccepted)
+            SizedBox(
+              width: double.infinity,
+              height: 42,
+              child: ElevatedButton.icon(
+                onPressed: () => _openWhatsAppGroup(actionId),
+                icon: const Icon(Icons.chat_rounded, size: 16),
+                label: Text('Gabung Grup WhatsApp Relawan',
+                    style: raFont(12.5, FontWeight.w700, Colors.white)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF356A3D),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+            )
+          else if (!isRejected)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                'Tautan grup WhatsApp akan ditampilkan otomatis setelah pendaftaran Anda diterima.',
+                style: raFont(11, FontWeight.w500, DesignTokens.textSecondary),
               ),
             ),
-          ),
         ],
       ),
     );

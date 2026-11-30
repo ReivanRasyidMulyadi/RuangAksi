@@ -69,7 +69,7 @@ void main() {
     expect(find.text('Operasional Komunitas'), findsOneWidget);
   });
 
-  testWidgets('Portal Moderator dialog opens cleanly without demo buttons',
+  testWidgets('Login screen has no demo buttons or hardcoded moderator portal',
       (WidgetTester tester) async {
     await tester.pumpWidget(const MyApp());
     await tester.pump(const Duration(seconds: 2));
@@ -78,10 +78,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Akun Demo Siap Pakai'), findsNothing);
-    await tester.ensureVisible(find.text('Portal Moderator'));
-    await tester.tap(find.text('Portal Moderator'));
-    await tester.pumpAndSettle();
-    expect(find.text('Email Moderator'), findsOneWidget);
+    expect(find.text('Portal Moderator'), findsNothing);
+    expect(find.text('Lanjutkan dengan Google'), findsOneWidget);
   });
 
   testWidgets('Dashboard Moderasi & Unggah Laporan routes render cleanly',

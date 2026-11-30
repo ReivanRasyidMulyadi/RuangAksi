@@ -1,5 +1,9 @@
 /// <code-connect file="Figma" node-id="2601-4292" />
+import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+import 'package:path_provider/path_provider.dart';
 import '../design_tokens.dart';
 import '../widgets/ruang_aksi_components.dart';
 
@@ -16,6 +20,41 @@ class _DaftarkanKomunitasLangkah3VerifikasiIdentitasScreenState
   PickedPhoto? _ktpPhoto;
   PickedPhoto? _selfiePhoto;
   PickedPhoto? _skPhoto;
+  String? _ocrText;
+  bool _isScanningOcr = false;
+
+  Future<void> _scanKtpOcr(PickedPhoto photo) async {
+    if (kIsWeb) {
+      setState(() => _ocrText = 'Foto KTP dipilih (OCR aktif di perangkat Android)');
+      return;
+    }
+    setState(() => _isScanningOcr = true);
+    File? tempFile;
+    try {
+      final dir = await getTemporaryDirectory();
+      tempFile = File('${dir.path}/ocr_ktp_${DateTime.now().millisecondsSinceEpoch}.jpg');
+      await tempFile.writeAsBytes(photo.bytes);
+      final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
+      final recognized = await recognizer.processImage(InputImage.fromFile(tempFile));
+      await recognizer.close();
+      final lines = recognized.text
+          .split('\n')
+          .map((e) => e.trim())
+          .where((e) => e.length >= 3)
+          .take(3)
+          .join(' • ');
+      if (mounted) {
+        setState(() => _ocrText = lines.isEmpty ? 'Teks KTP tidak terbaca jelas' : lines);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _ocrText = 'Foto KTP siap diverifikasi manual');
+    } finally {
+      if (tempFile != null && await tempFile.exists()) {
+        await tempFile.delete();
+      }
+      if (mounted) setState(() => _isScanningOcr = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -100,14 +139,17 @@ class _DaftarkanKomunitasLangkah3VerifikasiIdentitasScreenState
                         _docHeader('Foto KTP Penanggung Jawab', 'Wajib'),
                         const SizedBox(height: 8),
                         _uploadedFileBox(
-                          _ktpPhoto?.name ?? 'KTP_BudiSantoso.jpg',
+                          _ktpPhoto?.name ?? 'Belum ada foto KTP dipilih',
                           _ktpPhoto != null
-                              ? 'Foto baru dipilih • Siap diupload'
+                              ? 'Foto dipilih • Dipindai on-device'
                               : 'Ketuk untuk pilih foto KTP',
                           _ktpPhoto,
                           () async {
                             final p = await pickPhotoFromGallery();
-                            if (p != null && mounted) setState(() => _ktpPhoto = p);
+                            if (p != null && mounted) {
+                              setState(() => _ktpPhoto = p);
+                              await _scanKtpOcr(p);
+                            }
                           },
                         ),
                         const SizedBox(height: 10),
@@ -123,10 +165,12 @@ class _DaftarkanKomunitasLangkah3VerifikasiIdentitasScreenState
                               Text('Verifikasi Otomatis (On-Device OCR)',
                                   style: raFont(11.5, FontWeight.w700, const Color(0xFF356A3D))),
                               const SizedBox(height: 6),
-                              Text('Nama terbaca OCR: BUDI SANTOSO (Cocok)',
-                                  style: raFont(12, FontWeight.w700, DesignTokens.textPrimary)),
-                              Text('Nama pemilik rekening: Budi Santoso (BCA - **8291)',
-                                  style: raFont(11, FontWeight.w500, DesignTokens.textSecondary)),
+                              Text(
+                                _isScanningOcr
+                                    ? 'Memindai teks KTP secara lokal...'
+                                    : (_ocrText ?? 'Unggah foto KTP untuk memindai nama secara lokal'),
+                                style: raFont(11.5, FontWeight.w600, DesignTokens.textPrimary),
+                              ),
                             ],
                           ),
                         ),
@@ -141,7 +185,7 @@ class _DaftarkanKomunitasLangkah3VerifikasiIdentitasScreenState
                         _docHeader('Swafoto Memegang KTP', 'Wajib'),
                         const SizedBox(height: 8),
                         _uploadedFileBox(
-                          _selfiePhoto?.name ?? 'Selfie_Valid_Budi.jpg',
+                          _selfiePhoto?.name ?? 'Belum ada swafoto dipilih',
                           _selfiePhoto != null
                               ? 'Swafoto baru dipilih • Siap diverifikasi'
                               : 'Ketuk untuk pilih swafoto KTP',
@@ -165,7 +209,7 @@ class _DaftarkanKomunitasLangkah3VerifikasiIdentitasScreenState
                         _docHeader('Legalitas Komunitas', 'Opsional'),
                         const SizedBox(height: 8),
                         _uploadedFileBox(
-                          _skPhoto?.name ?? 'SK_Komunitas_Hijau_Lestari.pdf',
+                          _skPhoto?.name ?? 'Belum ada berkas SK dipilih',
                           _skPhoto != null
                               ? 'Berkas dipilih • Siap diupload'
                               : 'Ketuk untuk pilih foto/dokumen SK',

@@ -54,7 +54,7 @@ class DemoSession {
       if (idx >= 0) {
         final item = moderationActions.removeAt(idx);
         if (status == 'active' || status == 'approved') {
-          item['status'] = 'active';
+          item['status'] = 'approved';
           localCampaigns.insert(0, item);
         }
       }
