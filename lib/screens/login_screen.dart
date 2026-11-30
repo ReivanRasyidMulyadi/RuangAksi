@@ -522,11 +522,16 @@ class _LoginScreenState extends State<LoginScreen> {
       height: 48,
       child: OutlinedButton(
         onPressed: () async {
+          setState(() => _isLoading = true);
           final err = await BackendService.signInWithGoogle();
-          if (err != null && mounted) {
+          if (!mounted) return;
+          setState(() => _isLoading = false);
+          if (err != null) {
             ScaffoldMessenger.of(context)
                 .showSnackBar(SnackBar(content: Text(err)));
+            return;
           }
+          Navigator.of(context).pushReplacementNamed('/beranda');
         },
         style: OutlinedButton.styleFrom(
           backgroundColor: DesignTokens.inputBg,

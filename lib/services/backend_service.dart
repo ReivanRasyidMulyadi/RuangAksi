@@ -3,6 +3,9 @@ import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:http/http.dart' as http;
 import 'demo_session.dart';
 
 /// Layanan backend terpusat RuangAksi menggunakan Firebase Auth & Cloud Firestore
@@ -261,7 +264,41 @@ class BackendService {
   static Future<String?> signInWithGoogle() async {
     final auth = _auth;
     if (auth == null) return 'Firebase belum terinisialisasi.';
-    return 'Untuk Login Google di Android, tambahkan SHA-1 fingerprint di Firebase Console terlebih dahulu.';
+    try {
+      UserCredential cred;
+      if (kIsWeb) {
+        cred = await auth.signInWithPopup(GoogleAuthProvider());
+      } else {
+        final googleUser = await GoogleSignIn().signIn();
+        if (googleUser == null) return 'Login Google dibatalkan.';
+        final googleAuth = await googleUser.authentication;
+        final credential = GoogleAuthProvider.credential(
+          accessToken: googleAuth.accessToken,
+          idToken: googleAuth.idToken,
+        );
+        cred = await auth.signInWithCredential(credential);
+      }
+      final user = cred.user;
+      if (user != null) {
+        final name = user.displayName ?? 'Pengguna RuangAksi';
+        final email = user.email ?? '';
+        await _db?.collection('profiles').doc(user.uid).set({
+          'full_name': name,
+          'email': email,
+          'role': 'user',
+          'updated_at': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+        DemoSession.current = DemoAccount(
+          name: name,
+          email: email,
+          phone: user.phoneNumber ?? '-',
+          role: 'user',
+        );
+      }
+      return null;
+    } catch (e) {
+      return 'Login Google gagal: $e';
+    }
   }
 
   static Future<List<Map<String, dynamic>>> fetchDonations() async {
@@ -448,7 +485,37 @@ class BackendService {
     return defaultCampaigns;
   }
 
+  static const String _geminiApiKey =
+      String.fromEnvironment('GEMINI_API_KEY', defaultValue: '');
+
   static Future<String?> generateProposalDraft(String keywords) async {
+    if (_geminiApiKey.isEmpty) return null;
+    try {
+      final prompt =
+          'Buatkan 1 paragraf deskripsi proposal aksi sosial (3-4 kalimat, bahasa Indonesia persuasif dan jelas) berdasarkan kata kunci berikut:\n$keywords';
+      final res = await http.post(
+        Uri.parse(
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=$_geminiApiKey'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'contents': [
+            {
+              'parts': [
+                {'text': prompt}
+              ]
+            }
+          ],
+        }),
+      );
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body) as Map<String, dynamic>;
+        final candidates = data['candidates'] as List?;
+        final text = candidates?.first?['content']?['parts']?.first?['text'];
+        if (text is String && text.trim().isNotEmpty) {
+          return text.trim();
+        }
+      }
+    } catch (_) {}
     return null;
   }
 }
