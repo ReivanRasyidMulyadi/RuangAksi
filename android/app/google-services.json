@@ -15,6 +15,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "764547976129-d63olc1i6948nf0sc9i0qjg7g99s2shl.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "id.ruangaksi.app",
+            "certificate_hash": "3c8bce1df6a91497df8e230bf29030f411a1dc9e"
+          }
+        },
+        {
           "client_id": "764547976129-dle3vueno0tuf3frc8m3e4tf8tvqt3vl.apps.googleusercontent.com",
           "client_type": 3
         }
