@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'config/supabase_config.dart';
 import 'widgets/ruang_aksi_components.dart';
 import 'screens/splashscreenscreen.dart';
 import 'screens/onboardingslide1screen.dart';
@@ -49,7 +48,6 @@ import 'screens/verification_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SupabaseConfig.initIfConfigured();
   runApp(const MyApp());
 }
 

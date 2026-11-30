@@ -1,7 +1,7 @@
 /// <code-connect file="Figma" node-id="2601-1513" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
-import '../services/supabase_service.dart';
+import '../services/backend_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DonasiBarangLayakPakaiScreen extends StatefulWidget {
@@ -124,7 +124,7 @@ class _DonasiBarangLayakPakaiScreenState
             if (_pakaianSelected) 'Pakaian Layak Pakai',
             if (customSummary.isNotEmpty) customSummary,
           ].join(', ');
-          await SupabaseService.submitDonation(
+          await BackendService.submitDonation(
             donationType: 'goods',
             deliveryMethod: 'Drop-off Langsung',
             itemsSummary: fullSummary,

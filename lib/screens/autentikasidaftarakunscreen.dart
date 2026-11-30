@@ -3,7 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../design_tokens.dart';
-import '../services/supabase_service.dart';
+import '../services/backend_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 import 'login_screen.dart';
 
@@ -50,7 +50,7 @@ class _RegisterFormCardState extends State<RegisterFormCard> {
       return;
     }
     setState(() => _isSubmitting = true);
-    final err = await SupabaseService.signUp(
+    final err = await BackendService.signUp(
       fullName: _nameController.text,
       email: _emailController.text,
       whatsapp: _whatsappController.text,

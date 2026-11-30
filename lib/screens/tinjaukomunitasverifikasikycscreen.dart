@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
 import '../services/demo_session.dart';
-import '../services/supabase_service.dart';
+import '../services/backend_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class TinjauKomunitasVerifikasiKycScreen extends StatelessWidget {
@@ -39,7 +39,7 @@ class TinjauKomunitasVerifikasiKycScreen extends StatelessWidget {
               Expanded(
                 child: ElevatedButton(
                   onPressed: () async {
-                    await SupabaseService.updateStatus(
+                    await BackendService.updateStatus(
                       'communities',
                       DemoSession.activeModerationId ?? 'KOM-2025-001',
                       'verified',

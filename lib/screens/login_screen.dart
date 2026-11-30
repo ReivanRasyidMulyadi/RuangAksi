@@ -4,7 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../design_tokens.dart';
 import '../services/demo_session.dart';
-import '../services/supabase_service.dart';
+import '../services/backend_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 import 'autentikasidaftarakunscreen.dart';
 
@@ -36,7 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _isLoading = true;
       _errorMessage = null;
     });
-    final ok = await SupabaseService.signIn(
+    final ok = await BackendService.signIn(
       _emailController.text,
       _passwordController.text,
     );
@@ -449,7 +449,7 @@ class _LoginScreenState extends State<LoginScreen> {
       child: TextButton(
         onPressed: () async {
           final email = _emailController.text.trim();
-          final ok = await SupabaseService.resetPassword(email);
+          final ok = await BackendService.resetPassword(email);
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -522,7 +522,7 @@ class _LoginScreenState extends State<LoginScreen> {
       height: 48,
       child: OutlinedButton(
         onPressed: () async {
-          final err = await SupabaseService.signInWithGoogle();
+          final err = await BackendService.signInWithGoogle();
           if (err != null && mounted) {
             ScaffoldMessenger.of(context)
                 .showSnackBar(SnackBar(content: Text(err)));

@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../design_tokens.dart';
-import '../services/supabase_service.dart';
+import '../services/backend_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class AksiSayaTabVolunteerScreen extends StatefulWidget {
@@ -26,7 +26,7 @@ class _AksiSayaTabVolunteerScreenState
   }
 
   Future<void> _load() async {
-    final rows = await SupabaseService.fetchVolunteerRegistrations();
+    final rows = await BackendService.fetchVolunteerRegistrations();
     if (mounted) setState(() => _regs = rows);
   }
 

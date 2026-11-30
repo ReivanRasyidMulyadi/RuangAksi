@@ -1,7 +1,7 @@
 /// <code-connect file="Figma" node-id="2601-5160" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
-import '../services/supabase_service.dart';
+import '../services/backend_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class BuatPengajuanAksiKegiatanVolunteerScreen extends StatefulWidget {
@@ -61,7 +61,7 @@ class _BuatPengajuanAksiKegiatanVolunteerScreenState
                 ])) {
                   return;
                 }
-                await SupabaseService.submitCampaign(
+                await BackendService.submitCampaign(
                   type: 'volunteer',
                   title: _nameCtrl.text.trim(),
                   description: _descCtrl.text.trim(),

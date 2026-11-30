@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
 import '../services/demo_session.dart';
-import '../services/supabase_service.dart';
+import '../services/backend_service.dart';
 import '../widgets/moderasi_shared.dart';
 import '../widgets/ruang_aksi_components.dart';
 
@@ -25,7 +25,7 @@ class _DashboardModerasiTabAksiScreenState
   }
 
   Future<void> _load() async {
-    final rows = await SupabaseService.fetchModerationQueue('campaigns');
+    final rows = await BackendService.fetchModerationQueue('campaigns');
     if (mounted) setState(() => _items = rows);
   }
 

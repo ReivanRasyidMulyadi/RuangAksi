@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../design_tokens.dart';
 import '../services/demo_session.dart';
-import '../services/supabase_service.dart';
+import '../services/backend_service.dart';
 import 'ruang_aksi_components.dart';
 
 class ProfileUserCard extends StatelessWidget {
@@ -209,7 +209,7 @@ class ProfilePreferencesSection extends StatelessWidget {
                 style: raFont(13, FontWeight.w600, DesignTokens.error)),
             trailing: const Icon(Icons.chevron_right, size: 18, color: DesignTokens.error),
             onTap: () async {
-              await SupabaseService.signOut();
+              await BackendService.signOut();
               if (context.mounted) {
                 Navigator.of(context)
                     .pushReplacementNamed('/autentikasi-masuk-akun');
@@ -285,7 +285,7 @@ class ProfilePreferencesSection extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () async {
-                        final ok = await SupabaseService.resetPassword(
+                        final ok = await BackendService.resetPassword(
                             DemoSession.current.email);
                         if (ctx.mounted) {
                           Navigator.of(ctx).pop();
@@ -343,7 +343,7 @@ class ProfilePreferencesSection extends StatelessWidget {
       builder: (ctx) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
         child: FutureBuilder<List<Map<String, dynamic>>>(
-          future: SupabaseService.fetchDonations(),
+          future: BackendService.fetchDonations(),
           builder: (ctx, snap) {
             final items = snap.data ?? DemoSession.localDonations;
             return Column(

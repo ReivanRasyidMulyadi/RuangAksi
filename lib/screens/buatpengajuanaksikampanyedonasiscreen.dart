@@ -1,7 +1,7 @@
 /// <code-connect file="Figma" node-id="2601-5386" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
-import '../services/supabase_service.dart';
+import '../services/backend_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class BuatPengajuanAksiKampanyeDonasiScreen extends StatefulWidget {
@@ -57,7 +57,7 @@ class _BuatPengajuanAksiKampanyeDonasiScreenState
                 final targetAmount = int.tryParse(
                         _targetCtrl.text.replaceAll(RegExp(r'\D'), '')) ??
                     0;
-                await SupabaseService.submitCampaign(
+                await BackendService.submitCampaign(
                   type: 'donation',
                   title: _titleCtrl.text.trim(),
                   description: _descCtrl.text.trim(),

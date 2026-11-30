@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
 import '../services/demo_session.dart';
-import '../services/supabase_service.dart';
+import '../services/backend_service.dart';
 import '../widgets/moderasi_shared.dart';
 import '../widgets/ruang_aksi_components.dart';
 
@@ -25,7 +25,7 @@ class _DashboardModerasiTabDonasiDanaScreenState
   }
 
   Future<void> _load() async {
-    final rows = await SupabaseService.fetchModerationQueue('donations');
+    final rows = await BackendService.fetchModerationQueue('donations');
     if (mounted) setState(() => _items = rows);
   }
 
@@ -138,7 +138,7 @@ class _DashboardModerasiTabDonasiDanaScreenState
               Expanded(
                 child: OutlinedButton(
                   onPressed: () async {
-                    await SupabaseService.updateStatus('donations', trxId, 'rejected');
+                    await BackendService.updateStatus('donations', trxId, 'rejected');
                     await _load();
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(

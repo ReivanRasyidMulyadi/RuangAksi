@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../design_tokens.dart';
-import '../services/supabase_service.dart';
+import '../services/backend_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class UnggahLaporanTransparansiScreen extends StatefulWidget {
@@ -67,7 +67,7 @@ class _UnggahLaporanTransparansiScreenState
                 ])) {
                   return;
                 }
-                await SupabaseService.submitTransparencyReport(
+                await BackendService.submitTransparencyReport(
                   title: _titleCtrl.text,
                   summary: _descCtrl.text,
                   reportDate: _dateCtrl.text,

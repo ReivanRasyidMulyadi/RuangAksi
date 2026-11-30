@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
 import '../services/demo_session.dart';
-import '../services/supabase_service.dart';
+import '../services/backend_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class ValidasiBuktiTransferScreen extends StatefulWidget {
@@ -46,7 +46,7 @@ class _ValidasiBuktiTransferScreenState
                     ])) {
                       return;
                     }
-                    await SupabaseService.updateStatus(
+                    await BackendService.updateStatus(
                       'donations',
                       DemoSession.activeModerationId ?? 'TRX-20250124-8891',
                       'rejected',
@@ -65,7 +65,7 @@ class _ValidasiBuktiTransferScreenState
               Expanded(
                 child: ElevatedButton(
                   onPressed: () async {
-                    await SupabaseService.updateStatus(
+                    await BackendService.updateStatus(
                       'donations',
                       DemoSession.activeModerationId ?? 'TRX-20250124-8891',
                       'verified',

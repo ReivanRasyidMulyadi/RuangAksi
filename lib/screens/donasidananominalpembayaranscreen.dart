@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../design_tokens.dart';
-import '../services/supabase_service.dart';
+import '../services/backend_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DonasiDanaNominalPembayaranScreen extends StatefulWidget {
@@ -75,13 +75,13 @@ class _DonasiDanaNominalPembayaranScreenState
           }
           String? proofPath;
           if (_proofBytes != null) {
-            proofPath = await SupabaseService.uploadFileBytes(
+            proofPath = await BackendService.uploadFileBytes(
               bucket: 'payment-proofs',
               fileName: _proofName,
               bytes: _proofBytes!,
             );
           }
-          await SupabaseService.submitDonation(
+          await BackendService.submitDonation(
             donationType: 'money',
             amount: _selectedNominal,
             proofUrl: proofPath ?? _proofName,

@@ -1,7 +1,7 @@
 /// <code-connect file="Figma" node-id="2601-2537" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
-import '../services/supabase_service.dart';
+import '../services/backend_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DaftarRelawanScreen extends StatefulWidget {
@@ -53,7 +53,7 @@ class _DaftarRelawanScreenState extends State<DaftarRelawanScreen> {
                 ])) {
                   return;
                 }
-                await SupabaseService.registerVolunteer(
+                await BackendService.registerVolunteer(
                   division: _selectedDivision,
                   whatsapp: _waCtrl.text,
                   motivation: _motivationCtrl.text,

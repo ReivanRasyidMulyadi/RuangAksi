@@ -1,7 +1,7 @@
 /// <code-connect file="Figma" node-id="2601-5832" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
-import '../services/supabase_service.dart';
+import '../services/backend_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class KelolaKontribusiTabDonasiBarangScreen extends StatefulWidget {
@@ -176,7 +176,7 @@ class _KelolaKontribusiTabDonasiBarangScreenState
               Expanded(
                 child: OutlinedButton(
                   onPressed: () async {
-                    await SupabaseService.updateStatus('donations', 'demo-1', 'rejected');
+                    await BackendService.updateStatus('donations', 'demo-1', 'rejected');
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('Donasi barang ditolak')),
@@ -194,7 +194,7 @@ class _KelolaKontribusiTabDonasiBarangScreenState
               Expanded(
                 child: ElevatedButton(
                   onPressed: () async {
-                    await SupabaseService.updateStatus('donations', 'demo-1', 'verified');
+                    await BackendService.updateStatus('donations', 'demo-1', 'verified');
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('Donasi barang dikonfirmasi diterima!')),

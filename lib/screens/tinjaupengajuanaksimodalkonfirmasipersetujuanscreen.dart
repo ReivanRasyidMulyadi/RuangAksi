@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
 import '../services/demo_session.dart';
-import '../services/supabase_service.dart';
+import '../services/backend_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class TinjauPengajuanAksiModalKonfirmasiPersetujuanScreen
@@ -57,7 +57,7 @@ class TinjauPengajuanAksiModalKonfirmasiPersetujuanScreen
                   height: 44,
                   child: ElevatedButton(
                     onPressed: () async {
-                      await SupabaseService.updateStatus(
+                      await BackendService.updateStatus(
                         'campaigns',
                         DemoSession.activeModerationId ?? 'AKS-2025-0182',
                         'active',

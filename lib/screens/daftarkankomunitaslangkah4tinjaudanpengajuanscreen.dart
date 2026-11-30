@@ -1,7 +1,7 @@
 /// <code-connect file="Figma" node-id="2601-4104" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
-import '../services/supabase_service.dart';
+import '../services/backend_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DaftarkanKomunitasLangkah4TinjauDanPengajuanScreen extends StatefulWidget {
@@ -48,7 +48,7 @@ class _DaftarkanKomunitasLangkah4TinjauDanPengajuanScreenState
                   child: ElevatedButton(
                     onPressed: _agreed
                         ? () async {
-                            await SupabaseService.submitCommunity(
+                            await BackendService.submitCommunity(
                               name: 'Komunitas Hijau Lestari',
                               category: 'Lingkungan & SDG 13',
                               description: 'Inisiatif pemuda lokal untuk konservasi mangrove.',

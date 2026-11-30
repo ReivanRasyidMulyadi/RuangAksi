@@ -1,7 +1,7 @@
 /// <code-connect file="Figma" node-id="2601-5600" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
-import '../services/supabase_service.dart';
+import '../services/backend_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class BuatPengajuanAksiModalAsistensiGeminiAiScreen extends StatefulWidget {
@@ -26,7 +26,7 @@ class _BuatPengajuanAksiModalAsistensiGeminiAiScreenState
     setState(() => _isGenerating = true);
     final kw = _keywordsCtrl.text.trim();
     final topic = kw.isEmpty ? 'kegiatan sosial bersama komunitas' : kw;
-    final aiDraft = await SupabaseService.generateProposalDraft(topic);
+    final aiDraft = await BackendService.generateProposalDraft(topic);
     final variants = [
       'Pesisir Jakarta menghadapi ancaman abrasi serius setiap harinya. Melalui $topic, kami mengundang relawan peduli untuk berkolaborasi langsung di lapangan, menjaga ekosistem, dan memberi dampak nyata. Peralatan, konsumsi, dan e-sertifikat telah kami siapkan.',
       'Mari ambil bagian dalam gerakan nyata bersama RuangAksi! Fokus aksi kali ini: $topic. Setiap kontribusi tenaga dan waktu Anda akan langsung dirasakan oleh warga dan lingkungan sekitar. Daftarkan diri Anda sekarang dan ajak teman bergabung!',

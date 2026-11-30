@@ -1,7 +1,7 @@
 /// <code-connect file="Figma" node-id="2601-2751" />
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
-import '../services/supabase_service.dart';
+import '../services/backend_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class AksiSayaTabDonasiScreen extends StatefulWidget {
@@ -24,7 +24,7 @@ class _AksiSayaTabDonasiScreenState extends State<AksiSayaTabDonasiScreen> {
   }
 
   Future<void> _load() async {
-    final rows = await SupabaseService.fetchDonations();
+    final rows = await BackendService.fetchDonations();
     if (mounted) setState(() => _donations = rows);
   }
 

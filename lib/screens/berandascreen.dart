@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
 import '../services/demo_session.dart';
-import '../services/supabase_service.dart';
+import '../services/backend_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class BerandaScreen extends StatefulWidget {
@@ -17,7 +17,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
   int _selectedSdg = 0;
   final _searchCtrl = TextEditingController();
   String _searchQuery = '';
-  List<Map<String, dynamic>> _campaigns = SupabaseService.defaultCampaigns;
+  List<Map<String, dynamic>> _campaigns = BackendService.defaultCampaigns;
 
   final _sdgFilters = const [
     'Semua',
@@ -32,7 +32,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
   }
 
   Future<void> _loadCampaigns() async {
-    final rows = await SupabaseService.fetchCampaigns();
+    final rows = await BackendService.fetchCampaigns();
     if (mounted) {
       setState(() => _campaigns = rows);
     }
