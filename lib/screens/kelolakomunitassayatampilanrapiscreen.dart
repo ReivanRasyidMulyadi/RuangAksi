@@ -14,7 +14,7 @@ class KelolaKomunitasSayaTampilanRapiScreen extends StatefulWidget {
 }
 
 class _KelolaKomunitasSayaTampilanRapiScreenState
-    extends State<KelolaKomunitasSayaTampilanRapiScreen> {
+    extends State<KelolaKomunitasSayaTampilanRapiScreen> with RouteAware {
   int _filterIdx = 0;
   final _filters = const ['Semua', 'Aktif', 'Menunggu', 'Perlu Revisi'];
   Map<String, dynamic> _stats = {};
@@ -23,6 +23,24 @@ class _KelolaKomunitasSayaTampilanRapiScreenState
   @override
   void initState() {
     super.initState();
+    _load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null) appRouteObserver.subscribe(this, route);
+  }
+
+  @override
+  void dispose() {
+    appRouteObserver.unsubscribe(this);
+    super.dispose();
+  }
+
+  @override
+  void didPopNext() {
     _load();
   }
 

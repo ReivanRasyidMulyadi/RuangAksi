@@ -15,7 +15,7 @@ class AksiSayaTabVolunteerScreen extends StatefulWidget {
 }
 
 class _AksiSayaTabVolunteerScreenState
-    extends State<AksiSayaTabVolunteerScreen> {
+    extends State<AksiSayaTabVolunteerScreen> with RouteAware {
   int _filterIdx = 0;
   final _filters = const ['Semua', 'Diterima', 'Menunggu', 'Ditolak'];
   List<Map<String, dynamic>> _regs = [];
@@ -23,6 +23,24 @@ class _AksiSayaTabVolunteerScreenState
   @override
   void initState() {
     super.initState();
+    _load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null) appRouteObserver.subscribe(this, route);
+  }
+
+  @override
+  void dispose() {
+    appRouteObserver.unsubscribe(this);
+    super.dispose();
+  }
+
+  @override
+  void didPopNext() {
     _load();
   }
 

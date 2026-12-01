@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../design_tokens.dart';
 import '../services/backend_service.dart';
 import '../services/demo_session.dart';
+import '../services/local_db_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DonasiBarangKurirMandiriScreen extends StatefulWidget {
@@ -61,6 +62,8 @@ class _DonasiBarangKurirMandiriScreenState
             trackingNumber: _resiCtrl.text.trim(),
             note: _noteCtrl.text.trim(),
           );
+          await LocalDbService.clearDraft('goods_donation');
+          DemoSession.donationDraft.clear();
           if (context.mounted) {
             Navigator.of(context).pushNamed('/konfirmasi-donasi-barang', arguments: res);
           }

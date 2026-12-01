@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
 import '../services/backend_service.dart';
+import '../services/local_db_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class BuatPengajuanAksiKampanyeDonasiScreen extends StatefulWidget {
@@ -27,6 +28,42 @@ class _BuatPengajuanAksiKampanyeDonasiScreenState
     'SDG 17: Kemitraan',
   ];
 
+  bool _submitted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreDraft();
+  }
+
+  Future<void> _restoreDraft() async {
+    final draft = await LocalDbService.getDraft('campaign_draft');
+    if (draft == null || !mounted) return;
+    setState(() {
+      _titleCtrl.text = (draft['title'] ?? '').toString();
+      _locationCtrl.text = (draft['location'] ?? '').toString();
+      _targetCtrl.text = (draft['target'] ?? '').toString();
+      _descCtrl.text = (draft['desc'] ?? '').toString();
+      if (draft['sdgs'] is List) {
+        _selectedSdgs
+          ..clear()
+          ..addAll((draft['sdgs'] as List).map((e) => e.toString()));
+      }
+    });
+  }
+
+  Future<void> _saveDraft() async {
+    final existing = await LocalDbService.getDraft('campaign_draft') ?? {};
+    await LocalDbService.saveDraft('campaign_draft', {
+      ...existing,
+      'title': _titleCtrl.text.trim(),
+      'location': _locationCtrl.text.trim(),
+      'target': _targetCtrl.text.trim(),
+      'desc': _descCtrl.text.trim(),
+      'sdgs': _selectedSdgs.toList(),
+    });
+  }
+
   @override
   void dispose() {
     _titleCtrl.dispose();
@@ -38,7 +75,11 @@ class _BuatPengajuanAksiKampanyeDonasiScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop && !_submitted) _saveDraft();
+      },
+      child: Scaffold(
       backgroundColor: DesignTokens.background,
       appBar: const RuangAksiAppBar(title: 'Buat Pengajuan'),
       bottomNavigationBar: Container(
@@ -74,6 +115,8 @@ class _BuatPengajuanAksiKampanyeDonasiScreenState
                   location: _locationCtrl.text.trim(),
                   sdgTags: _selectedSdgs.toList(),
                 );
+                _submitted = true;
+                await LocalDbService.clearDraft('campaign_draft');
                 if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Pengajuan kampanye berhasil dikirim untuk kurasi!')),
@@ -185,6 +228,7 @@ class _BuatPengajuanAksiKampanyeDonasiScreenState
           ],
         ),
       ),
+      ),
     );
   }
 
@@ -211,8 +255,13 @@ class _BuatPengajuanAksiKampanyeDonasiScreenState
           ),
           Expanded(
             child: GestureDetector(
-              onTap: () => Navigator.of(context).pushReplacementNamed(
-                  '/buat-pengajuan-aksi-kegiatan-volunteer'),
+              onTap: () async {
+                await _saveDraft();
+                if (context.mounted) {
+                  Navigator.of(context).pushReplacementNamed(
+                      '/buat-pengajuan-aksi-kegiatan-volunteer');
+                }
+              },
               child: Container(
                 height: 40,
                 alignment: Alignment.center,

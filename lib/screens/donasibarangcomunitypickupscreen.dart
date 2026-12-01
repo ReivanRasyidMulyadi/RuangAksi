@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../design_tokens.dart';
 import '../services/backend_service.dart';
 import '../services/demo_session.dart';
+import '../services/local_db_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DonasiBarangComunityPickUpScreen extends StatefulWidget {
@@ -59,6 +60,8 @@ class _DonasiBarangComunityPickUpScreenState
             itemsSummary: summary.isNotEmpty ? summary : 'Paket Barang Donasi',
             note: '${_addressCtrl.text.trim()} • PIC: ${_picCtrl.text.trim()} • ${_noteCtrl.text.trim()}',
           );
+          await LocalDbService.clearDraft('goods_donation');
+          DemoSession.donationDraft.clear();
           if (context.mounted) {
             Navigator.of(context).pushNamed('/konfirmasi-donasi-barang', arguments: res);
           }

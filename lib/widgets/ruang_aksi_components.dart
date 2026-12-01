@@ -5,6 +5,8 @@ import 'package:image_picker/image_picker.dart';
 import '../design_tokens.dart';
 import '../services/demo_session.dart';
 
+final RouteObserver<ModalRoute<void>> appRouteObserver = RouteObserver<ModalRoute<void>>();
+
 class PickedPhoto {
   final String name;
   final Uint8List bytes;

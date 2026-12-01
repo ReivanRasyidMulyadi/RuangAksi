@@ -13,7 +13,7 @@ class BerandaScreen extends StatefulWidget {
   State<BerandaScreen> createState() => _BerandaScreenState();
 }
 
-class _BerandaScreenState extends State<BerandaScreen> {
+class _BerandaScreenState extends State<BerandaScreen> with RouteAware {
   int _selectedTab = 0; // 0: Donasi, 1: Volunteer
   int _selectedSdg = 0;
   final _searchCtrl = TextEditingController();
@@ -31,6 +31,18 @@ class _BerandaScreenState extends State<BerandaScreen> {
   void initState() {
     super.initState();
     _loadPrefsAndCampaigns();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null) appRouteObserver.subscribe(this, route);
+  }
+
+  @override
+  void didPopNext() {
+    _loadCampaigns();
   }
 
   Future<void> _loadPrefsAndCampaigns() async {
@@ -61,6 +73,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
 
   @override
   void dispose() {
+    appRouteObserver.unsubscribe(this);
     _searchCtrl.dispose();
     super.dispose();
   }

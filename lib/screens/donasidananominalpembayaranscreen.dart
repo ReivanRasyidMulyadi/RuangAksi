@@ -92,7 +92,7 @@ class _DonasiDanaNominalPembayaranScreenState
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Donasi dana berhasil dikirim!')),
           );
-          Navigator.of(context).pushReplacementNamed('/beranda');
+          Navigator.of(context).pushReplacementNamed('/aksi-saya-tab-donasi');
         },
       ),
       body: SingleChildScrollView(

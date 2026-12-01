@@ -117,6 +117,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'RuangAksi',
       debugShowCheckedModeBanner: false,
+      navigatorObservers: [appRouteObserver],
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF006A3C)),
         useMaterial3: true,

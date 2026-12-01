@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../design_tokens.dart';
 import '../services/backend_service.dart';
 import '../services/demo_session.dart';
+import '../services/local_db_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DonasiBarangLayakPakaiScreen extends StatefulWidget {
@@ -21,6 +22,32 @@ class _DonasiBarangLayakPakaiScreenState
   final List<Map<String, dynamic>> _customItems = [];
   final _noteCtrl = TextEditingController();
   final List<PickedPhoto> _photos = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreGoodsDraft();
+  }
+
+  Future<void> _restoreGoodsDraft() async {
+    final saved = await LocalDbService.getDraft('goods_donation');
+    final source = saved ?? (DemoSession.donationDraft.isNotEmpty ? DemoSession.donationDraft : null);
+    if (source == null || !mounted) return;
+    setState(() {
+      _berasQty = ((source['berasQty'] ?? 0) as num).toInt();
+      _minyakQty = ((source['minyakQty'] ?? 0) as num).toInt();
+      _pakaianSelected = source['pakaianSelected'] == true;
+      if (source['customItems'] is List) {
+        _customItems
+          ..clear()
+          ..addAll((source['customItems'] as List)
+              .map((e) => Map<String, dynamic>.from(e as Map)));
+      }
+      if ((source['note'] ?? '').toString().isNotEmpty) {
+        _noteCtrl.text = source['note'].toString();
+      }
+    });
+  }
 
   int get _totalCustomQty =>
       _customItems.fold<int>(0, (sum, item) => sum + (item['qty'] as int));
@@ -55,6 +82,17 @@ class _DonasiBarangLayakPakaiScreenState
     DemoSession.donationDraft['totalKinds'] = _totalKinds;
     DemoSession.donationDraft['totalItems'] = _totalItems;
     DemoSession.donationDraft['note'] = _noteCtrl.text.trim();
+    DemoSession.donationDraft['berasQty'] = _berasQty;
+    DemoSession.donationDraft['minyakQty'] = _minyakQty;
+    DemoSession.donationDraft['pakaianSelected'] = _pakaianSelected;
+    DemoSession.donationDraft['customItems'] = List<Map<String, dynamic>>.from(_customItems);
+    LocalDbService.saveDraft('goods_donation', {
+      'berasQty': _berasQty,
+      'minyakQty': _minyakQty,
+      'pakaianSelected': _pakaianSelected,
+      'customItems': _customItems,
+      'note': _noteCtrl.text.trim(),
+    });
   }
 
   Future<void> _showAddCustomItemDialog() async {
@@ -160,6 +198,8 @@ class _DonasiBarangLayakPakaiScreenState
             proofUrl: proofUrl,
             note: _noteCtrl.text.trim(),
           );
+          await LocalDbService.clearDraft('goods_donation');
+          DemoSession.donationDraft.clear();
           if (context.mounted) {
             Navigator.of(context).pushNamed('/konfirmasi-donasi-barang', arguments: res);
           }

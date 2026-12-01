@@ -15,13 +15,31 @@ class ProfilKomunitasTerverifikasiScreen extends StatefulWidget {
 }
 
 class _ProfilKomunitasTerverifikasiScreenState
-    extends State<ProfilKomunitasTerverifikasiScreen> {
+    extends State<ProfilKomunitasTerverifikasiScreen> with RouteAware {
   Map<String, dynamic> _stats = {};
   bool _loading = true;
 
   @override
   void initState() {
     super.initState();
+    _loadStats();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null) appRouteObserver.subscribe(this, route);
+  }
+
+  @override
+  void dispose() {
+    appRouteObserver.unsubscribe(this);
+    super.dispose();
+  }
+
+  @override
+  void didPopNext() {
     _loadStats();
   }
 

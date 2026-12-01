@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
 import '../services/demo_session.dart';
+import '../services/local_db_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DaftarkanKomunitasLangkah2RekeningScreen extends StatefulWidget {
@@ -20,6 +21,45 @@ class _DaftarkanKomunitasLangkah2RekeningScreenState
   final _branchCtrl = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    _restoreDraft();
+  }
+
+  Future<void> _restoreDraft() async {
+    final saved = await LocalDbService.getDraft('community_step2');
+    final draft = saved ?? DemoSession.communityDraft;
+    if (draft.isEmpty || !mounted) return;
+    setState(() {
+      final b = (draft['bankName'] ?? '').toString();
+      if (const [
+        'Bank Central Asia (BCA)',
+        'Bank Mandiri',
+        'Bank Rakyat Indonesia (BRI)',
+        'Bank Syariah Indonesia (BSI)',
+      ].contains(b)) {
+        _bank = b;
+      }
+      _rekCtrl.text = (draft['bankAccount'] ?? '').toString();
+      _ownerCtrl.text = (draft['bankOwner'] ?? '').toString();
+      _branchCtrl.text = (draft['bankBranch'] ?? '').toString();
+    });
+  }
+
+  Future<void> _persistDraft() async {
+    DemoSession.communityDraft['bankName'] = _bank;
+    DemoSession.communityDraft['bankAccount'] = _rekCtrl.text.trim();
+    DemoSession.communityDraft['bankOwner'] = _ownerCtrl.text.trim();
+    DemoSession.communityDraft['bankBranch'] = _branchCtrl.text.trim();
+    await LocalDbService.saveDraft('community_step2', {
+      'bankName': _bank,
+      'bankAccount': _rekCtrl.text.trim(),
+      'bankOwner': _ownerCtrl.text.trim(),
+      'bankBranch': _branchCtrl.text.trim(),
+    });
+  }
+
+  @override
   void dispose() {
     _rekCtrl.dispose();
     _ownerCtrl.dispose();
@@ -29,7 +69,11 @@ class _DaftarkanKomunitasLangkah2RekeningScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _persistDraft();
+      },
+      child: Scaffold(
       backgroundColor: DesignTokens.background,
       appBar: const RuangAksiAppBar(title: 'Daftarkan Komunitas'),
       bottomNavigationBar: Container(
@@ -57,7 +101,7 @@ class _DaftarkanKomunitasLangkah2RekeningScreenState
                 child: SizedBox(
                   height: 46,
                   child: ElevatedButton(
-                    onPressed: () {
+                    onPressed: () async {
                       if (!FormValidator.validate(context, [
                         FormValidator.requiredText(_bank, 'Nama bank'),
                         FormValidator.digitsOnlyMin(_rekCtrl.text, 8, 'Nomor rekening'),
@@ -66,11 +110,11 @@ class _DaftarkanKomunitasLangkah2RekeningScreenState
                       ])) {
                         return;
                       }
-                      DemoSession.communityDraft['bankName'] = _bank;
-                      DemoSession.communityDraft['bankAccount'] = _rekCtrl.text.trim();
-                      DemoSession.communityDraft['bankOwner'] = _ownerCtrl.text.trim();
-                      Navigator.of(context).pushNamed(
-                          '/daftarkan-komunitas-langkah3-verifikasi-identitas');
+                      await _persistDraft();
+                      if (context.mounted) {
+                        Navigator.of(context).pushNamed(
+                            '/daftarkan-komunitas-langkah3-verifikasi-identitas');
+                      }
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF356A3D),
@@ -161,6 +205,7 @@ class _DaftarkanKomunitasLangkah2RekeningScreenState
             ),
           ],
         ),
+      ),
       ),
     );
   }

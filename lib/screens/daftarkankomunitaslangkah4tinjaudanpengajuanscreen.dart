@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../design_tokens.dart';
 import '../services/backend_service.dart';
 import '../services/demo_session.dart';
+import '../services/local_db_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DaftarkanKomunitasLangkah4TinjauDanPengajuanScreen extends StatefulWidget {
@@ -62,9 +63,14 @@ class _DaftarkanKomunitasLangkah4TinjauDanPengajuanScreenState
                               ocrName: draft['ocrName'] ?? '',
                               ocrMatch: draft['ocrMatch'] == 'true',
                             );
+                            await LocalDbService.clearDraft('community_step1');
+                            await LocalDbService.clearDraft('community_step2');
+                            DemoSession.communityDraft.clear();
                             if (context.mounted) {
-                              Navigator.of(context).pushReplacementNamed(
-                                  '/profil-komunitas-terverifikasi');
+                              Navigator.of(context).pushNamedAndRemoveUntil(
+                                '/profil-komunitas-terverifikasi',
+                                (route) => route.settings.name == '/profil' || route.isFirst,
+                              );
                             }
                           }
                         : null,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../design_tokens.dart';
 import '../services/backend_service.dart';
 import '../services/demo_session.dart';
+import '../services/local_db_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class EditProfilLengkapScreen extends StatefulWidget {
@@ -24,6 +25,7 @@ class _EditProfilLengkapScreenState extends State<EditProfilLengkapScreen> {
   late String _selectedCity;
   late final Set<String> _selectedCategories;
   bool _saving = false;
+  bool _savedSuccessfully = false;
 
   static const Map<String, List<String>> _regions = {
     'DKI Jakarta': [
@@ -120,6 +122,51 @@ class _EditProfilLengkapScreenState extends State<EditProfilLengkapScreen> {
       _selectedProvince = '';
       _selectedCity = '';
     }
+    _restoreUnsavedDraft();
+  }
+
+  Future<void> _restoreUnsavedDraft() async {
+    final draft = await LocalDbService.getDraft('edit_profile_draft');
+    if (draft == null || !mounted) return;
+    setState(() {
+      if ((draft['nama'] ?? '').toString().isNotEmpty) {
+        _nameCtrl.text = draft['nama'].toString();
+      }
+      if ((draft['wa'] ?? '').toString().isNotEmpty) {
+        _waCtrl.text = draft['wa'].toString();
+      }
+      if ((draft['address'] ?? '').toString().isNotEmpty) {
+        _addressCtrl.text = draft['address'].toString();
+      }
+      if ((draft['bio'] ?? '').toString().isNotEmpty) {
+        _bioCtrl.text = draft['bio'].toString();
+      }
+      if ((draft['province'] ?? '').toString().isNotEmpty) {
+        _selectedProvince = draft['province'].toString();
+      }
+      if ((draft['city'] ?? '').toString().isNotEmpty) {
+        _selectedCity = draft['city'].toString();
+      }
+      if (draft['isFemale'] is bool) _isFemale = draft['isFemale'] as bool;
+      if (draft['interests'] is List) {
+        _selectedCategories
+          ..clear()
+          ..addAll((draft['interests'] as List).map((e) => e.toString()));
+      }
+    });
+  }
+
+  void _saveUnsavedDraft() {
+    LocalDbService.saveDraft('edit_profile_draft', {
+      'nama': _nameCtrl.text.trim(),
+      'wa': _waCtrl.text.trim(),
+      'address': _addressCtrl.text.trim(),
+      'bio': _bioCtrl.text.trim(),
+      'province': _selectedProvince,
+      'city': _selectedCity,
+      'isFemale': _isFemale,
+      'interests': _selectedCategories.toList(),
+    });
   }
 
   @override
@@ -198,7 +245,11 @@ class _EditProfilLengkapScreenState extends State<EditProfilLengkapScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop && !_savedSuccessfully) _saveUnsavedDraft();
+      },
+      child: Scaffold(
       backgroundColor: DesignTokens.background,
       appBar: const RuangAksiAppBar(title: 'Edit Profil Lengkap'),
       bottomNavigationBar: Container(
@@ -247,6 +298,8 @@ class _EditProfilLengkapScreenState extends State<EditProfilLengkapScreen> {
                             interests: _selectedCategories.toList(),
                             avatarBytes: _avatarPhoto?.bytes,
                           );
+                          await LocalDbService.clearDraft('edit_profile_draft');
+                          _savedSuccessfully = true;
                           if (!mounted) return;
                           setState(() => _saving = false);
                           if (context.mounted) {
@@ -269,7 +322,11 @@ class _EditProfilLengkapScreenState extends State<EditProfilLengkapScreen> {
                 ),
               ),
               TextButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: () async {
+                  _savedSuccessfully = true;
+                  await LocalDbService.clearDraft('edit_profile_draft');
+                  if (context.mounted) Navigator.of(context).pop();
+                },
                 child: Text('Batal',
                     style: raFont(12.5, FontWeight.w600, DesignTokens.textSecondary)),
               ),
@@ -302,6 +359,7 @@ class _EditProfilLengkapScreenState extends State<EditProfilLengkapScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

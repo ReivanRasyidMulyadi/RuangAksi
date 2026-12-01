@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
 import '../services/demo_session.dart';
+import '../services/local_db_service.dart';
 import '../widgets/ruang_aksi_components.dart';
 
 class DaftarkanKomunitasLangkah1ProfilScreen extends StatefulWidget {
@@ -23,6 +24,58 @@ class _DaftarkanKomunitasLangkah1ProfilScreenState
   PickedPhoto? _logoPhoto;
 
   @override
+  void initState() {
+    super.initState();
+    _restoreDraft();
+  }
+
+  Future<void> _restoreDraft() async {
+    final saved = await LocalDbService.getDraft('community_step1');
+    final draft = saved ?? DemoSession.communityDraft;
+    if (draft.isEmpty || !mounted) return;
+    setState(() {
+      _nameCtrl.text = (draft['name'] ?? '').toString();
+      _descCtrl.text = (draft['description'] ?? '').toString();
+      _waCtrl.text = (draft['whatsappRaw'] ?? draft['whatsapp'] ?? '')
+          .toString()
+          .replaceFirst(RegExp(r'^\+?62\s*'), '');
+      _addressCtrl.text = (draft['address'] ?? '').toString();
+      _mapsCtrl.text = (draft['maps'] ?? '').toString();
+      final catStr = (draft['category'] ?? '').toString();
+      if (catStr.isNotEmpty) {
+        _selectedCats
+          ..clear()
+          ..addAll(catStr.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty));
+      }
+    });
+  }
+
+  Future<void> _persistDraft() async {
+    final name = _nameCtrl.text.trim();
+    final cat = _selectedCats.join(', ');
+    final desc = _descCtrl.text.trim();
+    final waRaw = _waCtrl.text.trim();
+    final address = _addressCtrl.text.trim();
+    final maps = _mapsCtrl.text.trim();
+
+    DemoSession.communityDraft['name'] = name;
+    DemoSession.communityDraft['category'] = cat;
+    DemoSession.communityDraft['description'] = desc;
+    DemoSession.communityDraft['whatsapp'] = waRaw.isNotEmpty ? '+62 $waRaw' : '';
+    DemoSession.communityDraft['address'] = address;
+    DemoSession.communityDraft['maps'] = maps;
+
+    await LocalDbService.saveDraft('community_step1', {
+      'name': name,
+      'category': cat,
+      'description': desc,
+      'whatsappRaw': waRaw,
+      'address': address,
+      'maps': maps,
+    });
+  }
+
+  @override
   void dispose() {
     _nameCtrl.dispose();
     _descCtrl.dispose();
@@ -34,7 +87,11 @@ class _DaftarkanKomunitasLangkah1ProfilScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _persistDraft();
+      },
+      child: Scaffold(
       backgroundColor: DesignTokens.background,
       appBar: const RuangAksiAppBar(title: 'Daftarkan Komunitas'),
       bottomNavigationBar: Container(
@@ -49,7 +106,7 @@ class _DaftarkanKomunitasLangkah1ProfilScreenState
             width: double.infinity,
             height: 46,
             child: ElevatedButton(
-              onPressed: () {
+              onPressed: () async {
                 if (!FormValidator.validate(context, [
                   FormValidator.requiredText(_nameCtrl.text, 'Nama komunitas', minLength: 3),
                   _selectedCats.isEmpty ? 'Pilih minimal 1 kategori komunitas' : null,
@@ -59,13 +116,11 @@ class _DaftarkanKomunitasLangkah1ProfilScreenState
                 ])) {
                   return;
                 }
-                DemoSession.communityDraft['name'] = _nameCtrl.text.trim();
-                DemoSession.communityDraft['category'] = _selectedCats.join(', ');
-                DemoSession.communityDraft['description'] = _descCtrl.text.trim();
-                DemoSession.communityDraft['whatsapp'] = '+62 ${_waCtrl.text.trim()}';
-                DemoSession.communityDraft['address'] = _addressCtrl.text.trim();
-                Navigator.of(context)
-                    .pushNamed('/daftarkan-komunitas-langkah2-rekening');
+                await _persistDraft();
+                if (context.mounted) {
+                  Navigator.of(context)
+                      .pushNamed('/daftarkan-komunitas-langkah2-rekening');
+                }
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF356A3D),
@@ -190,6 +245,7 @@ class _DaftarkanKomunitasLangkah1ProfilScreenState
             ),
           ],
         ),
+      ),
       ),
     );
   }
