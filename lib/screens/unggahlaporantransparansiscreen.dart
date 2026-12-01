@@ -24,7 +24,11 @@ class _UnggahLaporanTransparansiScreenState
 
   Future<void> _pickPhoto() async {
     final picker = ImagePicker();
-    final file = await picker.pickImage(source: ImageSource.gallery);
+    final file = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 900,
+      imageQuality: 75,
+    );
     if (file == null) return;
     final bytes = await file.readAsBytes();
     if (mounted) setState(() => _pickedPhotos.add(bytes));

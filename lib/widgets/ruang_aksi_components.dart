@@ -15,7 +15,11 @@ class PickedPhoto {
 
 Future<PickedPhoto?> pickPhotoFromGallery() async {
   final picker = ImagePicker();
-  final file = await picker.pickImage(source: ImageSource.gallery);
+  final file = await picker.pickImage(
+    source: ImageSource.gallery,
+    maxWidth: 800,
+    imageQuality: 75,
+  );
   if (file == null) return null;
   final bytes = await file.readAsBytes();
   return PickedPhoto(name: file.name, bytes: bytes);

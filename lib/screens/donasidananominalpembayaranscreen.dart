@@ -27,7 +27,11 @@ class _DonasiDanaNominalPembayaranScreenState
 
   Future<void> _pickProofImage() async {
     final picker = ImagePicker();
-    final file = await picker.pickImage(source: ImageSource.gallery);
+    final file = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 900,
+      imageQuality: 75,
+    );
     if (file == null) return;
     final bytes = await file.readAsBytes();
     if (!mounted) return;

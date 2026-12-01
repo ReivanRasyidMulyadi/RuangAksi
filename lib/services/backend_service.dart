@@ -1022,11 +1022,13 @@ class BackendService {
     }
 
     List<Map<String, dynamic>> remoteRows = [];
+    bool remoteSucceeded = false;
     final db = _db;
     if (db != null) {
       try {
         final snap = await db.collection(colName).where(field, isEqualTo: val).get();
         remoteRows = snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
+        remoteSucceeded = true;
         if (colName == 'actions') await LocalDbService.upsertActions(remoteRows);
         if (colName == 'donations') await LocalDbService.upsertDonations(remoteRows);
         for (final r in remoteRows) {
@@ -1035,11 +1037,13 @@ class BackendService {
       } catch (_) {}
     }
 
-    final merged = _mergeByKey(
-      remoteRows,
-      localRows,
-      (e) => (e['id'] ?? e['action_id'] ?? e['community_id'] ?? e['donation_id'] ?? '').toString(),
-    );
+    final merged = remoteSucceeded
+        ? remoteRows
+        : _mergeByKey(
+            remoteRows,
+            localRows,
+            (e) => (e['id'] ?? e['action_id'] ?? e['community_id'] ?? e['donation_id'] ?? '').toString(),
+          );
 
     if (colName == 'actions') {
       DemoSession.moderationActions
@@ -1066,6 +1070,7 @@ class BackendService {
   static Future<List<Map<String, dynamic>>> fetchCampaigns() async {
     final localRows = await LocalDbService.getActionsByStatus('approved');
     List<Map<String, dynamic>> remoteRows = [];
+    bool remoteSucceeded = false;
     final db = _db;
     if (db != null) {
       try {
@@ -1074,14 +1079,17 @@ class BackendService {
             .where('status', isEqualTo: 'approved')
             .get();
         remoteRows = snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
+        remoteSucceeded = true;
         await LocalDbService.upsertActions(remoteRows);
       } catch (_) {}
     }
-    final merged = _mergeByKey(
-      remoteRows,
-      localRows,
-      (e) => (e['action_id'] ?? e['id'] ?? '').toString(),
-    );
+    final merged = remoteSucceeded
+        ? remoteRows
+        : _mergeByKey(
+            remoteRows,
+            localRows,
+            (e) => (e['action_id'] ?? e['id'] ?? '').toString(),
+          );
     DemoSession.localCampaigns
       ..clear()
       ..addAll(merged);
